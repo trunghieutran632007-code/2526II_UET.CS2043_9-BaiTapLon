@@ -1,4 +1,12 @@
 # 2526II_UET.CS2043_9-BaiTapLon
+| Mã sinh viên | Họ và tên |
+| :--- | ---: |
+|25021776 | Nguyễn Tiến Hoàng (nhóm trưởng)|
+|25021769 | Trần Trung Hiếu|
+|25021720 | Tô Hải Đăng|
+|25021762 | Nguyễn Mậu Hiếu|
+
+
 | Vai trò | Số lượng | Nhiệm vụ chính |
 | :--- | :----: | ---: |
 | Backend & Database | 2 người | Quản lý logic Server, cấu trúc CSDL, API/Socket, xử lý đồng thời và thuật toán nâng cao. |
