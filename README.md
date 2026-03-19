@@ -1,6 +1,6 @@
 # 2526II_UET.CS2043_9-BaiTapLon
 | Mã sinh viên | Họ và tên |
-| :--- | ---: |
+| :--- | :--- |
 |25021776 | Nguyễn Tiến Hoàng (nhóm trưởng)|
 |25021769 | Trần Trung Hiếu|
 |25021720 | Tô Hải Đăng|
