@@ -1,4 +1,4 @@
-module org.example.demo {
+module uet.cs2043_9.group17 {
     requires javafx.controls;
     requires javafx.fxml;
     opens uet.cs2043_9.group17 to javafx.fxml;
