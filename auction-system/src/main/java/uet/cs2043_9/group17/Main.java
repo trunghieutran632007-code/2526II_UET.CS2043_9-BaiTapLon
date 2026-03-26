@@ -7,7 +7,9 @@ import javafx.stage.Stage;
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main extends Application {
     static void main() {
-        launch();
+
+        System.out.println("Hello");
+         launch();
     }
     @Override
     public void start(Stage stage) throws Exception {
