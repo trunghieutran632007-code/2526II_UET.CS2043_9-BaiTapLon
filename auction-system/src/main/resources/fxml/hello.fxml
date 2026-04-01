@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+
+<VBox alignment="CENTER"
+      spacing="20"
+      prefWidth="400" prefHeight="300"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="uet.cs2043_9.group17.HelloController">
+
+    <Label text="Hello World!"/>
+
+</VBox>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox alignment="CENTER"
+      spacing="14"
+      prefWidth="380" prefHeight="420"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="uet.cs2043_9.group17.controller.LoginController">
+
+    <padding><Insets top="40" bottom="40" left="50" right="50"/></padding>
+
+    <!-- Tiêu đề -->
+    <Label text="Auction System"
+           style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+    <Label text="Đăng nhập để tiếp tục"
+           style="-fx-font-size: 13px; -fx-text-fill: #888;"/>
+
+    <!-- Khoảng cách -->
+    <Region prefHeight="10"/>
+
+    <!-- Username -->
+    <Label text="Tên đăng nhập" alignment="CENTER_LEFT"
+           maxWidth="Infinity"
+           style="-fx-font-size: 13px;"/>
+    <TextField fx:id="txtUsername"
+               promptText="Nhập username..."
+               maxWidth="Infinity"/>
+
+    <!-- Password -->
+    <Label text="Mật khẩu" alignment="CENTER_LEFT"
+           maxWidth="Infinity"
+           style="-fx-font-size: 13px;"/>
+    <PasswordField fx:id="txtPassword"
+                   promptText="Nhập mật khẩu..."
+                   maxWidth="Infinity"/>
+
+    <!-- Thông báo lỗi -->
+    <Label fx:id="lblError"
+           text=""
+           style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;"
+           maxWidth="Infinity"/>
+
+    <!-- Nút đăng nhập -->
+    <Region prefHeight="6"/>
+    <Button fx:id="btnLogin"
+            text="Đăng nhập"
+            maxWidth="Infinity"
+            prefHeight="38"
+            onAction="#handleLogin"
+            style="-fx-background-color: #2d6be4;
+                   -fx-text-fill: white;
+                   -fx-font-size: 14px;
+                   -fx-background-radius: 6;
+                   -fx-cursor: hand;"/>
+
+</VBox>
