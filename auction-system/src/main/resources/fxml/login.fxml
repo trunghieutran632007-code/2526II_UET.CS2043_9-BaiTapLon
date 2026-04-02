@@ -3,6 +3,8 @@
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.Insets?>
 
+<?import javafx.scene.text.TextFlow?>
+<?import javafx.scene.text.Text?>
 <VBox alignment="CENTER"
       spacing="14"
       prefWidth="380" prefHeight="420"
@@ -54,5 +56,14 @@
                    -fx-font-size: 14px;
                    -fx-background-radius: 6;
                    -fx-cursor: hand;"/>
+
+    <!-- đăng ký -->
+    <TextFlow prefHeight="16.0" prefWidth="245.0">
+        <children>
+            <Text text="hoặc " />
+            <Text onMouseClicked="#Register" style="-fx-fill: #2d6be4; -fx-font-weight: bold; -fx-cursor: hand; -fx-underline: true;" text="Đăng ký" />
+            <Text text=" nếu chưa có tài khoản" wrappingWidth="120.123046875" />
+        </children>
+    </TextFlow>
 
 </VBox>
