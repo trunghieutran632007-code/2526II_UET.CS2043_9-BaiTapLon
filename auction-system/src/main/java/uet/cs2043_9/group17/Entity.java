@@ -1,16 +1,16 @@
-package uet.cs2043_9.group17;
-public abstract class Entity {
-    private String id;
-    private LocalDateTime createdAt;
-    public Entity(String id, LocalDateTime createdAt) {
-        this.id = id;
-        this.createdAt = LocalDateTime.now();
-    }
-    public String getId() {
-        return id;
-    }
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-    public abstract void printInfo();
-}
+//package uet.cs2043_9.group17;
+//public abstract class Entity {
+//    private String id;
+//    private LocalDateTime createdAt;
+//    public Entity(String id, LocalDateTime createdAt) {
+//        this.id = id;
+//        this.createdAt = LocalDateTime.now();
+//    }
+//    public String getId() {
+//        return id;
+//    }
+//    public LocalDateTime getCreatedAt() {
+//        return createdAt;
+//    }
+//    public abstract void printInfo();
+//}
