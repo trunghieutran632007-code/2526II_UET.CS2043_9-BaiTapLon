@@ -9,11 +9,22 @@ class Seller extends User{
         this.listedItems = listedItems;
         this.rating = rating;
     }
-    public void listedItems(Item item){
+    public void listItems(Item item){
+        listedItems.add(item);
+    }
+    public void removeItem(Item item){
+        listedItems.remove(item);
+    }
+    public double getRating(){
+        return rating;
+    }
+    public void printInfo(){
+    }
+    public String getRole(){
+        return "Seller";
+    }
+    public Auction createAuction(Item item,double price,LocalDateTime date){
+        return null;
     }
 
-    @Override
-    public void printInfo() {
-
-    }
 }

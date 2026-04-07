@@ -6,7 +6,7 @@ class Electronics extends Item{
     private String brand;
     private String model;
     private int warrantyMonths;
-    public Electronics(String id, LocalDateTime createdAt, String name, String description, String imageURL, String condition) {
+    public Electronics(String id, LocalDateTime createdAt, String name, String description, String imageURL, String condition,String brand, String model, int warrantyMonths) {
         super(id, createdAt, name, description, imageURL, condition);
         this.brand = brand;
         this.model = model;
