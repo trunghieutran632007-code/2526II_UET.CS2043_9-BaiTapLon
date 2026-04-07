@@ -1,4 +1,5 @@
 package uet.cs2043_9.group17;
+import java.util.List;
 class Seller extends User{
     private List<Item> listedItems;
     private double rating;
@@ -6,5 +7,10 @@ class Seller extends User{
         super(id, createdAt, name, description, imageURL, condition);
         this.listedItems = listedItems;
         this.rating = rating;
+    }
+    public void listedItems(item: Item){
+        try{
+            listedItems.add(item);
+        }
     }
 }
