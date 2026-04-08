@@ -8,7 +8,7 @@ import javafx.stage.Stage;
 import java.time.LocalDateTime;
 
 public class Main extends Application {
-    static void main() {
+    public static void main(String[] args) {
          launch();
     }
     @Override
