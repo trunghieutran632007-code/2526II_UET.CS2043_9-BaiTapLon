@@ -1,7 +1,22 @@
 package uet.cs2043_9.group17;
 
-public Bidder implements Observer{
+import java.util.List;
+
+public class Bidder implements Observer{
     private double walletBalance;
-    //private List<BidTransaction> bidHistory;
-    
+    private List<BidTransaction> bidHistory;
+
+
+    @Override
+    public void update(Auction a) {
+
+    }
+
+    public void setWalletBalance(double walletBalance) {
+        this.walletBalance = walletBalance;
+    }
+
+    public double getWalletBalance() {
+        return walletBalance;
+    }
 }
