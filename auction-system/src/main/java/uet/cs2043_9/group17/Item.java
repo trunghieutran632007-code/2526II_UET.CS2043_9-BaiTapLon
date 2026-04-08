@@ -21,5 +21,11 @@ public abstract class Item extends Entity{
     public String getName() {
         return name;
     }
+    public String getCondition() {
+        return condition;
+    }
+    public String getImageUrl() {
+        return imageUrl;
+    }
     public abstract void printInfo();
 }

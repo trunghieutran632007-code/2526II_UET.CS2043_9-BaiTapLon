@@ -8,8 +8,8 @@ import javafx.stage.Stage;
 import java.time.LocalDateTime;
 
 public class Main extends Application {
-    static void main() {
-         launch();
+    public static void main(String[] args) {
+         launch(args);
     }
     @Override
     public void start(Stage stage) throws Exception {

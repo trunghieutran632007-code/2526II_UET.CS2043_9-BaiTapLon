@@ -20,6 +20,9 @@ public class Vehicle extends Item{
     public String getMake() {
         return make;
     }
+    public String getModel() {
+        return model;
+    }
     public int getYear() {
         return year;
     }
@@ -33,6 +36,7 @@ public class Vehicle extends Item{
         System.out.println("Description: " + getDescription());
         System.out.println("Category: " + getCategory());
         System.out.println("Make: " + getMake());
+        System.out.println("Model: " + getModel());
         System.out.println("Year: " + getYear());
         System.out.println("Mileage: " + getMileage());
     }
