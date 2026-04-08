@@ -1,4 +1,7 @@
 package uet.cs2043_9.group17;
+
+import java.time.LocalDateTime;
+
 public abstract class User extends Entity{
     private String username;
     private String email;
