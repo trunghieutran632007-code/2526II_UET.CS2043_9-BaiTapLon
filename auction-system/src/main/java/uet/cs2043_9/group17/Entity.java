@@ -7,7 +7,7 @@ public abstract class Entity {
     private LocalDateTime createdAt;
     public Entity(String id, LocalDateTime createdAt) {
         this.id = id;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
     }
     public String getId() {
         return id;

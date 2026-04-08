@@ -10,13 +10,13 @@ public class Admin extends User {
         super(id, createdAt, username, email, passwordHash, role);
         this.adminLevel = adminLevel;
     }
-    public void suspend(User u){
+    public void suspendUser(User u){
         System.out.println(u);
     }
     public void cancelAuction(Auction a){
         System.out.println(a);
     }
-    public List<Auction> viewAuctions(){
+    public List<Auction> viewAllAuctions(){
         return null;
     }
     public String getAdminLevel() {

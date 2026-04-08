@@ -14,7 +14,7 @@ public abstract class Item extends Entity{
         this.imageUrl = imageURL;
         this.condition = condition;
     }
-    public String getCategory(){return "";}
+    public abstract String getCategory();
     public String getDescription() {
         return this.description;
     }
