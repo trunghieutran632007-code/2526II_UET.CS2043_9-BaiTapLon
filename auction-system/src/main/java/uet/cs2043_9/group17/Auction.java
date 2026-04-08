@@ -39,11 +39,11 @@ public class Auction implements Subject {
         observers.add(o);
     }
     @Override
-    public void removerObserver(Observer o){
+    public void removeObserver(Observer o){
         observers.remove(o);
     }
     @Override
-    public void notifyObserver() {
+    public void notifyObservers() {
         for (Observer o : observers) {
             o.update(this);
         }
