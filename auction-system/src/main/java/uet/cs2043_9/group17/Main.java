@@ -8,21 +8,19 @@ import javafx.stage.Stage;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+import java.time.LocalDateTime;
+
 public class Main extends Application {
     public static void main(String[] args) {
-        launch();
+         launch(args);
     }
     @Override
     public void start(Stage stage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/login.fxml")
-        );
-        Parent root = loader.load();
+        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
+        stage.setScene(new Scene(root));
 
-        Scene scene = new Scene(root);
-        stage.setTitle("Auction System");
-        stage.setScene(scene);
         stage.show();
     }
+
 }
 
