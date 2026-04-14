@@ -2,7 +2,7 @@ package uet.cs2043_9.group17;
 
 import java.util.List;
 
-public class Bidder implements Observer{
+public class Bidder extends User implements Observer{
     private double walletBalance;
     private List<BidTransaction> bidHistory;
 
@@ -18,5 +18,10 @@ public class Bidder implements Observer{
 
     public double getWalletBalance() {
         return walletBalance;
+    }
+
+    @Override
+    public void printInfo() {
+        
     }
 }
