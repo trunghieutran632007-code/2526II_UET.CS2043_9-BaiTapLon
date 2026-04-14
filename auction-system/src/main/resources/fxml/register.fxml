@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" prefHeight="637.0" prefWidth="541.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.LoginController">
+<VBox alignment="CENTER" prefHeight="637.0" prefWidth="541.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.RegisterController">
 
     <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
 
@@ -33,8 +33,17 @@
     <Label fx:id="lblError" maxWidth="Infinity" style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;" />
 
     <!-- Nút đăng nhập -->
-    <Region prefHeight="6" />
-    <Button fx:id="btnLogin" maxWidth="Infinity" prefHeight="38" text="Đăng nhập" />
+    <Region prefHeight="6"/>
+    <Button fx:id="btnLogin"
+            text="Đăng ký"
+            maxWidth="Infinity"
+            prefHeight="38"
+            onMouseClicked="#Login"
+            style="-fx-background-color: #2d6be4;
+                   -fx-text-fill: white;
+                   -fx-font-size: 14px;
+                   -fx-background-radius: 6;
+                   -fx-cursor: hand;"/>
 
     <!--            onAction="#handleLogin"-->
     <!--            style="-fx-background-color: #2d6be4;-->
