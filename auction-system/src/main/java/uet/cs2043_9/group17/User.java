@@ -55,5 +55,9 @@ public abstract class User extends Entity{
     }
     public void logout(){
         System.out.println("Logged out");}
-    public abstract void printInfo();
+    //public abstract void printInfo();
+
+    public String getUsername() {
+        return username;
+    }
 }
