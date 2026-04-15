@@ -3,6 +3,10 @@ package uet.cs2043_9.group17;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Duration;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 public class Auction implements Subject {
     //thuộc tính
@@ -18,7 +22,8 @@ public class Auction implements Subject {
     private Bidder currentLeader;
     private List<BidTransaction> bids;
     private List<Observer> observers;
-
+    private ScheduledExecutorService scheduler;
+    private ScheduledFuture<?> closeTask;
 
     // Constructer
     public Auction(String auctionId, double startPrice, double reservePrice, LocalDateTime startTime, LocalDateTime endTime) {
@@ -30,6 +35,7 @@ public class Auction implements Subject {
         this.endTime = endTime;
         this.bids = new ArrayList<>();
         this.observers = new ArrayList<>();
+
 
         //trang thai ban dau
         this.status = AuctionStatus.OPEN;
@@ -48,8 +54,23 @@ public class Auction implements Subject {
             o.update(this);
         }
     }
-    public boolean placeBid(Bidder b, double amt) {
+
+    // Dung ScheduledExecutorService de tu dong goi close() khi het gio
+    private void scheduleCloseTask(){
+        long delayMillis = Duration.between(LocalDateTime.now(), endTime).toMillis();
+        if (delayMillis > 0) {
+            // hen gio sau khoang delayMillis se tu dong chay ham close()
+            closeTask = scheduler.schedule(this::close, delayMillis, TimeUnit.MILLISECONDS);
+        } else {
+            close();// neu qua gio thi dong luon
+        }
+    }
+
+
+    // xu li dat gia(da luong)
+    public synchronized boolean placeBid(Bidder b, double amt) {
         // kiem tra hop le de dau gia
+        // chi cho dat gia khi dang running
         if (this.status != AuctionStatus.RUNNING) {
             System.out.println("Buoi dau gia chua bat dau hoac da dong !");
             return false;
