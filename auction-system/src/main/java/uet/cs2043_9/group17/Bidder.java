@@ -95,8 +95,8 @@ public class Bidder extends User implements Observer {
         System.out.println("So luot bid da thuc hien: " + bidHistory.size());
     }
 
-    @Override
-    public String getRole() {
-        return "Bidder";
-    }
+//    @Override
+//    public String getRole() {
+//        return "Bidder";
+//    }
 }
