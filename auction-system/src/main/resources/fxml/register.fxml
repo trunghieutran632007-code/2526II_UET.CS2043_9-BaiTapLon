@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" prefHeight="637.0" prefWidth="541.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.RegisterController">
+<VBox alignment="CENTER" prefHeight="679.0" prefWidth="561.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.RegisterController">
 
     <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
 
@@ -18,12 +18,16 @@
 
     <!-- Khoảng cách -->
     <Region prefHeight="10" />
+    <!-- tên thật của người dùng -->
    <Label prefHeight="17.0" prefWidth="577.0" text="Họ và tên" />
-   <TextField promptText="Họ và tên" />
+   <TextField fx:id="txtUserRealName" promptText="Họ và tên" />
 
     <!-- Username -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Tên đăng nhập" />
     <TextField fx:id="txtUsername" maxWidth="Infinity" promptText="Nhập username..." />
+    <!-- Email -->
+   <Label alignment="CENTER_LEFT" maxWidth="Infinity" prefHeight="17.0" prefWidth="503.0" text="Email" />
+   <TextField fx:id="txtEmail" maxWidth="Infinity" promptText="Email" />
 
     <!-- Password -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Mật khẩu" />
@@ -33,17 +37,8 @@
     <Label fx:id="lblError" maxWidth="Infinity" style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;" />
 
     <!-- Nút đăng nhập -->
-    <Region prefHeight="6"/>
-    <Button fx:id="btnLogin"
-            text="Đăng ký"
-            maxWidth="Infinity"
-            prefHeight="38"
-            onMouseClicked="#Login"
-            style="-fx-background-color: #2d6be4;
-                   -fx-text-fill: white;
-                   -fx-font-size: 14px;
-                   -fx-background-radius: 6;
-                   -fx-cursor: hand;"/>
+    <Region prefHeight="6" />
+    <Button fx:id="btnLogin" maxWidth="Infinity" onMouseClicked="#handleRegister" prefHeight="38" style="-fx-background-color: #2d6be4;                    -fx-text-fill: white;                    -fx-font-size: 14px;                    -fx-background-radius: 6;                    -fx-cursor: hand;" text="Đăng ký" />
 
     <!--            onAction="#handleLogin"-->
     <!--            style="-fx-background-color: #2d6be4;-->

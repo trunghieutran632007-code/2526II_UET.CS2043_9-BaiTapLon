@@ -12,7 +12,8 @@ public abstract class User extends Entity{
     private String username;
     private String email;
     private String passwordHash;
-    public User(String id, LocalDateTime createdAt, String username, String email, String passwordHash) {
+    private String role;
+    public User(String id, LocalDateTime createdAt, String username, String email, String passwordHash, String role) {
         super(id,createdAt);
         this.username = username;
         this.email = email;
@@ -21,7 +22,7 @@ public abstract class User extends Entity{
     protected void AddToDataBase(User user){
         try (Connection conn = DriverManager.getConnection(url, users, "")) {
 
-            String sql = "INSERT INTO Users (id, username, email, passwordHash) VALUES (?, ?, ?, ?)";
+            String sql = "INSERT INTO Users (username, email, passwordHash) VALUES (?, ?, ?, ?)";
 
             // Dùng PreparedStatement để bảo mật và tránh lỗi định dạng
             PreparedStatement statement = conn.prepareStatement(sql);

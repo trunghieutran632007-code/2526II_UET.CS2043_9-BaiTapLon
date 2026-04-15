@@ -6,14 +6,28 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+//import sun.awt.windows.WTextComponentPeer;
 import uet.cs2043_9.group17.User;
 
+import javax.sql.DataSource;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 
 public class RegisterController {
+    @FXML private TextField txtUsername;
+    @FXML private PasswordField txtPassword;
+    @FXML private Label lblError;
+    @FXML private TextField txtUserRealName;
+    @FXML private TextField txtEmail;
     private Stage stage;
     private Scene scene;
     private Parent root;
@@ -22,27 +36,20 @@ public class RegisterController {
         //AddToDataBase();
         //Login(event);
     }
-    /*private void handleRegister() throws Exception {
+    @FXML
+    private void handleRegister() throws Exception {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
-
+        String realname = txtUserRealName.getText().trim();
+        String email = txtEmail.getText().trim();
         // Kiểm tra trống
-        if (username.isEmpty() || password.isEmpty()) {
+        if (username.isEmpty() || password.isEmpty() || realname.isEmpty()) {
             lblError.setText("Vui lòng nhập đầy đủ thông tin!");
             return;
         }
-
-        // Tạm thời hardcode để test — sau này kết nối service thật
-        if (username.equals("admin") && password.equals("1234")) {
-            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
-            lblError.setText("Đăng nhập thành công!");
-
-            // chuyển sang màn hình chính sau khi có
-            // goToMainScreen();
-
-        } else {
-            lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
-            lblError.setText("Sai username hoặc mật khẩu!");
+        if (isUsernameExists(username)){
+            lblError.setText("Tên đăng nhập đã có người sử dụng");
+            return;
         }
     }
     public void Login(MouseEvent event) throws IOException {
@@ -51,5 +58,23 @@ public class RegisterController {
         stage.setScene(new Scene(root));
         stage.show();
     }
-     */
+    
+    //TODO: phần code dưới này là để check các thông tin với database
+
+    public boolean isUsernameExists(String username) {
+        String sql = "SELECT COUNT(*) FROM users WHERE username = ?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, username);
+            ResultSet rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1) > 0; // Nếu > 0 là đã tồn tại
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
 }
