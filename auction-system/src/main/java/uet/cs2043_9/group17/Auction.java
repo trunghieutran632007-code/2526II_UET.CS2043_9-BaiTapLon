@@ -24,6 +24,8 @@ public class Auction implements Subject {
     private List<Observer> observers;
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> closeTask;
+    private Item item;
+    private Seller seller;
 
     // Constructer
     public Auction(String auctionId, double startPrice, double reservePrice, LocalDateTime startTime, LocalDateTime endTime) {
