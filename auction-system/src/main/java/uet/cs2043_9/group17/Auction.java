@@ -65,11 +65,11 @@ public class Auction implements Subject {
         this.currentPrice = amt;
         this.currentLeader = b;
         //luu lai lich su
-        BidTransaction newBid = new BidTransaction(this.auctionId,amt,LocalDateTime.now(),false,"VALID");
+        BidTransaction newBid = new BidTransaction(b, amt, false, "VALID");
         this.bids.add(newBid);
 
         //thong bao cho nguoi xem
-        notifyObserver();
+        notifyObservers();
         return true;
     }
     //dong phien dau gia
@@ -82,14 +82,14 @@ public class Auction implements Subject {
                 this.status = AuctionStatus.CANCELED;
                 System.out.println("dau gia that bai do khong dat gia san an");
             }
-            notifyObserver(); // thong bao trang thai ket thuc
+            notifyObservers(); // thong bao trang thai ket thuc
         }
     }
     //gia han thoi gian
     public void extendTime(int seconds){
         this.endTime = this.endTime.plusSeconds(seconds);
         System.out.println("da gia han them" + seconds+ "giay");
-        notifyObserver(); // bao de cap nhat lai dong ho dem nguoc
+        notifyObservers(); // bao de cap nhat lai dong ho dem nguoc
     }
      // lay nguoi thang
     public Bidder getWinner(){
