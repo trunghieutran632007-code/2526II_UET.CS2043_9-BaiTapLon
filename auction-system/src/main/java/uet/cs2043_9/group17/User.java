@@ -29,11 +29,12 @@ public abstract class User extends Entity{
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.role = role;
     }
     protected void AddToDataBase(User user){
         try (Connection conn = DriverManager.getConnection(url, users, "")) {
 
-            String sql = "INSERT INTO Users (username, email, passwordHash) VALUES (?, ?, ?, ?)";
+            String sql = "INSERT INTO Users (id,username, email, passwordHash) VALUES (?, ?, ?, ?)";
 
             // Dùng PreparedStatement để bảo mật và tránh lỗi định dạng
             PreparedStatement statement = conn.prepareStatement(sql);
