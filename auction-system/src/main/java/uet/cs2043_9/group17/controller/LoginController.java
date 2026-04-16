@@ -10,10 +10,14 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
+import java.sql.*;
 
 public class LoginController {
+    String url = "jdbc:mysql://localhost:3306/my_app";
+    String users = "root";
 
     @FXML private TextField txtUsername;
     @FXML private PasswordField txtPassword;
@@ -42,7 +46,7 @@ public class LoginController {
         }
 
         // Tạm thời hardcode để test — sau này kết nối service thật
-        if (username.equals("admin") && password.equals("1234")) {
+        if (CheckAccount(username, hashPassword(password))) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng nhập thành công!");
 
@@ -54,7 +58,32 @@ public class LoginController {
             lblError.setText("Sai username hoặc mật khẩu!");
         }
     }
+    //TODO: đang bug
+    public boolean CheckAccount(String username, String password){
+        String sql = "SELECT password FROM users WHERE username = ?";
+        try (Connection conn = DriverManager.getConnection(url, users, "");
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
+            pstmt.setString(1, username);
+            ResultSet rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                String hashedInDB = rs.getString("password");
+                if (BCrypt.checkpw(password, hashedInDB)) {
+                    System.out.println("Đăng nhập thành công!");
+                    return true;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    public String hashPassword(String plainTextPassword) {
+        // gensalt() tạo ra một "muối" ngẫu nhiên để trộn vào mật khẩu
+        // Kết quả sẽ có dạng như: $2a$10$vI8...
+        return BCrypt.hashpw(plainTextPassword, BCrypt.gensalt());
+    }
     // Sẽ dùng sau khi có màn hình chính
     private void goToMainScreen() throws Exception {
         FXMLLoader loader = new FXMLLoader(
