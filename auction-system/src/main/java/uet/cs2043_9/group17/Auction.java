@@ -183,4 +183,20 @@ public class Auction implements Subject {
     public AuctionStatus getStatus() {
         return this.status;
     }
+
+    // Thêm vào cuối Auction.java — các getter còn thiếu
+    public String getAuctionId()     { return auctionId; }
+    public double getStartPrice()    { return startPrice; }
+    public double getCurrentPrice()  { return currentPrice; }
+    public double getReservePrice()  { return reservePrice; }
+    public LocalDateTime getStartTime() { return startTime; }
+    public LocalDateTime getEndTime()   { return endTime; }
+    public Bidder getCurrentLeader() { return currentLeader; }
+    public Item getItem()            { return item; }
+    public Seller getSeller()        { return seller; }
+    public List<BidTransaction> getBids() { return bids; }
+
+    public void setItem(Item item)     { this.item = item; }
+    public void setSeller(Seller seller) { this.seller = seller; }
+    public void setStatus(AuctionStatus status) { this.status = status; }
 }

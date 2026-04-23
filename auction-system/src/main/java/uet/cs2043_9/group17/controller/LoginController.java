@@ -10,6 +10,8 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import uet.cs2043_9.group17.User;
+import uet.cs2043_9.group17.controller.MainController;
 
 import java.io.IOException;
 
@@ -31,38 +33,40 @@ public class LoginController {
     }
 
     @FXML
-    private void handleLogin() throws Exception {
+    private void handleLogin() {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
 
-        // Kiểm tra trống
         if (username.isEmpty() || password.isEmpty()) {
-            lblError.setText("Vui lòng nhập đầy đủ thông tin!");
+            showError("Vui lòng nhập đầy đủ thông tin!");
             return;
         }
 
-        // Tạm thời hardcode để test — sau này kết nối service thật
-        if (username.equals("admin") && password.equals("1234")) {
-            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
-            lblError.setText("Đăng nhập thành công!");
+        User user = DatabaseController.validateLogin(username, password);
 
-            // TODO: chuyển sang màn hình chính sau khi có
-            // goToMainScreen();
-
+        if (user != null) {
+            try {
+                goToMainScreen(user);
+            } catch (Exception e) {
+                e.printStackTrace();
+                showError("Không thể mở màn hình chính!");
+            }
         } else {
-            lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
-            lblError.setText("Sai username hoặc mật khẩu!");
+            showError("Sai username hoặc mật khẩu!");
         }
     }
 
-    // Sẽ dùng sau khi có màn hình chính
-    private void goToMainScreen() throws Exception {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/main.fxml")
-        );
+    private void goToMainScreen(User user) throws Exception {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();
+
+        // Truyền user sang MainController
+        MainController mainController = loader.getController();
+        mainController.setCurrentUser(user);
+
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
+        stage.show();
     }
 }

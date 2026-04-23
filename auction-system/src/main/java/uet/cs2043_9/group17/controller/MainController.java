@@ -1,0 +1,187 @@
+package uet.cs2043_9.group17.controller;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.fxml.Initializable;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import uet.cs2043_9.group17.AuctionStatus;
+import uet.cs2043_9.group17.User;
+import javafx.stage.Stage;
+
+import java.io.IOException;
+import java.net.URL;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ResourceBundle;
+
+public class MainController implements Initializable {
+
+    @FXML private Label lblWelcome;
+    @FXML private Label lblStatus;
+    @FXML private TextField txtSearch;
+    @FXML private ComboBox<String> cmbStatus;
+    @FXML private Button btnCreate;
+
+    @FXML private TableView<AuctionRow> tableAuctions;
+    @FXML private TableColumn<AuctionRow, String> colId;
+    @FXML private TableColumn<AuctionRow, String> colItem;
+    @FXML private TableColumn<AuctionRow, String> colStartPrice;
+    @FXML private TableColumn<AuctionRow, String> colCurrentPrice;
+    @FXML private TableColumn<AuctionRow, String> colStatus;
+    @FXML private TableColumn<AuctionRow, String> colEndTime;
+    @FXML private TableColumn<AuctionRow, String> colAction;
+
+    private User currentUser;
+    private final ObservableList<AuctionRow> allRows = FXCollections.observableArrayList();
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    @Override
+    public void initialize(URL url, ResourceBundle rb) {
+        setupTable();
+        setupStatusFilter();
+        loadAuctions();
+    }
+
+    // Gọi từ LoginController để truyền user đã đăng nhập
+    public void setCurrentUser(User user) {
+        this.currentUser = user;
+        lblWelcome.setText("Xin chào, " + user.getUsername() + "  [" + user.getRole() + "]");
+        // Chỉ Seller và Admin mới thấy nút tạo phiên đấu giá
+        btnCreate.setVisible(
+                user.getRole().equals("SELLER") || user.getRole().equals("ADMIN")
+        );
+    }
+
+    private void setupTable() {
+        colId          .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().auctionId()));
+        colItem        .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().itemName()));
+        colStartPrice  .setCellValueFactory(d -> new SimpleStringProperty(
+                String.format("%,.0f VNĐ", d.getValue().startPrice())));
+        colCurrentPrice.setCellValueFactory(d -> new SimpleStringProperty(
+                String.format("%,.0f VNĐ", d.getValue().currentPrice())));
+        colStatus      .setCellValueFactory(d -> new SimpleStringProperty(
+                statusLabel(d.getValue().status())));
+        colEndTime     .setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().endTime().format(FMT)));
+
+        // Cột hành động: nút "Xem chi tiết"
+        colAction.setCellFactory(col -> new TableCell<>() {
+            private final Button btn = new Button("Xem");
+            {
+                btn.setStyle("-fx-background-color: #2d6be4; -fx-text-fill: white;" +
+                        "-fx-cursor: hand; -fx-font-size: 11px; -fx-background-radius: 3;");
+                btn.setOnAction(e -> {
+                    AuctionRow row = getTableView().getItems().get(getIndex());
+                    handleViewAuction(row);
+                });
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : btn);
+            }
+        });
+
+        tableAuctions.setItems(allRows);
+    }
+
+    private void setupStatusFilter() {
+        cmbStatus.setItems(FXCollections.observableArrayList(
+                "Tất cả", "OPEN", "RUNNING", "FINISHED", "CANCELED", "PAID"
+        ));
+        cmbStatus.setValue("Tất cả");
+    }
+
+    private void loadAuctions() {
+        // TODO: thay bằng DatabaseController.loadAuctions() khi có bảng auctions trong DB
+        // Dữ liệu mẫu để test giao diện
+        allRows.setAll(
+                new AuctionRow("AUC-001", "Tranh sơn dầu cổ điển",
+                        5_000_000, 8_500_000, AuctionStatus.RUNNING,
+                        LocalDateTime.now().plusHours(2)),
+                new AuctionRow("AUC-002", "iPhone 15 Pro Max 256GB",
+                        20_000_000, 22_000_000, AuctionStatus.RUNNING,
+                        LocalDateTime.now().plusMinutes(45)),
+                new AuctionRow("AUC-003", "Xe Toyota Camry 2020",
+                        800_000_000, 800_000_000, AuctionStatus.OPEN,
+                        LocalDateTime.now().plusDays(1)),
+                new AuctionRow("AUC-004", "Đồng hồ Rolex cổ",
+                        150_000_000, 163_000_000, AuctionStatus.FINISHED,
+                        LocalDateTime.now().minusHours(1)),
+                new AuctionRow("AUC-005", "Laptop Dell XPS 15",
+                        30_000_000, 30_000_000, AuctionStatus.OPEN,
+                        LocalDateTime.now().plusDays(3))
+        );
+        lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
+    }
+
+    @FXML
+    private void handleSearch() {
+        String keyword = txtSearch.getText().trim().toLowerCase();
+        String filter  = cmbStatus.getValue();
+
+        ObservableList<AuctionRow> result = allRows.filtered(row -> {
+            boolean matchName   = keyword.isEmpty() || row.itemName().toLowerCase().contains(keyword);
+            boolean matchStatus = filter.equals("Tất cả") || row.status().name().equals(filter);
+            return matchName && matchStatus;
+        });
+
+        tableAuctions.setItems(result);
+        lblStatus.setText("Tìm thấy " + result.size() + " kết quả");
+    }
+
+    @FXML
+    private void handleReset() {
+        txtSearch.clear();
+        cmbStatus.setValue("Tất cả");
+        tableAuctions.setItems(allRows);
+        lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
+    }
+
+    @FXML
+    private void handleCreate() {
+        // TODO: mở màn hình tạo phiên đấu giá (Seller)
+        lblStatus.setText("Chức năng tạo phiên đấu giá đang phát triển...");
+    }
+
+    private void handleViewAuction(AuctionRow row) {
+        // TODO: mở màn hình chi tiết / đặt giá
+        lblStatus.setText("Đang xem: [" + row.auctionId() + "] " + row.itemName()
+                + "  —  Giá hiện tại: " + String.format("%,.0f VNĐ", row.currentPrice()));
+    }
+
+    @FXML
+    private void handleLogout() throws IOException {
+        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
+        Stage stage  = (Stage) tableAuctions.getScene().getWindow();
+        stage.setScene(new Scene(root));
+        stage.setTitle("Auction System - Đăng nhập");
+        stage.show();
+    }
+
+    // Hiển thị trạng thái bằng tiếng Việt
+    private String statusLabel(AuctionStatus s) {
+        return switch (s) {
+            case OPEN     -> "Sắp diễn ra";
+            case RUNNING  -> "Đang chạy";
+            case FINISHED -> "Đã kết thúc";
+            case PAID     -> "Đã thanh toán";
+            case CANCELED -> "Đã hủy";
+        };
+    }
+
+    // Model cho mỗi hàng trong TableView
+    public record AuctionRow(
+            String auctionId,
+            String itemName,
+            double startPrice,
+            double currentPrice,
+            AuctionStatus status,
+            LocalDateTime endTime
+    ) {}
+}
