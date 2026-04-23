@@ -1,3 +1,4 @@
+// auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
 package uet.cs2043_9.group17.controller;
 
 import javafx.fxml.FXML;
@@ -11,7 +12,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import uet.cs2043_9.group17.User;
-import uet.cs2043_9.group17.controller.MainController;
 
 import java.io.IOException;
 
@@ -22,7 +22,6 @@ public class LoginController {
     @FXML private Label lblError;
 
     private Stage stage;
-    private Scene scene;
     private Parent root;
 
     public void Register(MouseEvent event) throws IOException {
@@ -42,31 +41,28 @@ public class LoginController {
             return;
         }
 
+        // FIX: bỏ hardcode, kiểm tra với DB thật qua DatabaseController
         User user = DatabaseController.validateLogin(username, password);
 
         if (user != null) {
-            try {
-                goToMainScreen(user);
-            } catch (Exception e) {
-                e.printStackTrace();
-                showError("Không thể mở màn hình chính!");
-            }
+            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
+            lblError.setText("Đăng nhập thành công! Xin chào " + user.getUsername());
+            // TODO: goToMainScreen(user);
         } else {
             showError("Sai username hoặc mật khẩu!");
         }
     }
 
-    private void goToMainScreen(User user) throws Exception {
+    private void showError(String msg) {
+        lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
+        lblError.setText(msg);
+    }
+
+    private void goToMainScreen() throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();
-
-        // Truyền user sang MainController
-        MainController mainController = loader.getController();
-        mainController.setCurrentUser(user);
-
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
-        stage.show();
     }
 }
