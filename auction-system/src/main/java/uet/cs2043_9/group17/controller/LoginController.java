@@ -32,7 +32,7 @@ public class LoginController {
     }
 
     @FXML
-    private void handleLogin() {
+    private void handleLogin() throws IOException {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
 
@@ -41,13 +41,10 @@ public class LoginController {
             return;
         }
 
-        // FIX: bỏ hardcode, kiểm tra với DB thật qua DatabaseController
         User user = DatabaseController.validateLogin(username, password);
 
         if (user != null) {
-            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
-            lblError.setText("Đăng nhập thành công! Xin chào " + user.getUsername());
-            // TODO: goToMainScreen(user);
+            goToMainScreen(user);
         } else {
             showError("Sai username hoặc mật khẩu!");
         }
@@ -58,11 +55,16 @@ public class LoginController {
         lblError.setText(msg);
     }
 
-    private void goToMainScreen() throws Exception {
+    private void goToMainScreen(User user) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();
+
+        MainController mainController = loader.getController();
+        mainController.setCurrentUser(user);
+
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
+        stage.show();
     }
 }
