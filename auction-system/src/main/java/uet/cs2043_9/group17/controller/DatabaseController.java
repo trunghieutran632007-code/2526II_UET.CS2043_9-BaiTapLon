@@ -1,9 +1,9 @@
 package uet.cs2043_9.group17.controller;
 
-import uet.cs2043_9.group17.Admin;
-import uet.cs2043_9.group17.Bidder;
-import uet.cs2043_9.group17.Seller;
-import uet.cs2043_9.group17.User;
+import uet.cs2043_9.group17.model.entity.Admin;
+import uet.cs2043_9.group17.model.entity.Bidder;
+import uet.cs2043_9.group17.model.entity.Seller;
+import uet.cs2043_9.group17.model.entity.User;
 
 import java.sql.*;
 import java.time.LocalDateTime;

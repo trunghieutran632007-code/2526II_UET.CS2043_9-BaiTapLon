@@ -11,7 +11,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
-import uet.cs2043_9.group17.User;
+import uet.cs2043_9.group17.model.entity.User;
 
 import java.io.IOException;
 

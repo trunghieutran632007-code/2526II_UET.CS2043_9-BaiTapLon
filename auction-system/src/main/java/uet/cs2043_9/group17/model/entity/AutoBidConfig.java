@@ -1,4 +1,5 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.model.entity;
+
 import java.time.LocalDateTime;
 /**
  * Lớp cấu hình tính năng Đặt giá tự động (Auto-Bid) cho một người chơi.

@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.observer;
 
 public interface Subject {
     void addObserver(Observer o);

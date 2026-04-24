@@ -1,8 +1,8 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.model.entity;
 
 import java.time.LocalDateTime;
 
-public abstract class Item extends Entity{
+public abstract class Item extends Entity {
     private String name;
     private String description;
     private String imageUrl;

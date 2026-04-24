@@ -9,8 +9,8 @@ import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import uet.cs2043_9.group17.AuctionStatus;
-import uet.cs2043_9.group17.User;
+import uet.cs2043_9.group17.model.entity.AuctionStatus;
+import uet.cs2043_9.group17.model.entity.User;
 import javafx.stage.Stage;
 
 import java.io.IOException;
