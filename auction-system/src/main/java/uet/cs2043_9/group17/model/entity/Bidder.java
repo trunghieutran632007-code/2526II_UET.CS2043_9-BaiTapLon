@@ -1,4 +1,6 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.model.entity;
+
+import uet.cs2043_9.group17.observer.Observer;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

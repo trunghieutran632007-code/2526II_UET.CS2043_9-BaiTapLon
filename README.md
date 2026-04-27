@@ -2,7 +2,7 @@
 | Mã sinh viên | Họ và tên |
 | :--- | :--- |
 |25021776 | Nguyễn Tiến Hoàng (nhóm trưởng)|
-|25021769 | Trần Trung Hiếu|
+|25021769 | Trần Trung Hiếu (quản lý chương trình)|
 |25021720 | Tô Hải Đăng|
 |25021762 | Nguyễn Mậu Hiếu|
 
