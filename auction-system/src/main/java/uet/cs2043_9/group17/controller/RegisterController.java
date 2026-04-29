@@ -30,7 +30,7 @@ public class RegisterController {
     private void handleButtonClick(ActionEvent event) throws IOException { }
 
     @FXML
-    private void handleRegister() {
+    private void handleRegister() throws IOException {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
         String realname = txtUserRealName.getText().trim();
@@ -57,17 +57,19 @@ public class RegisterController {
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
+            Login();
             // TODO: tự động chuyển về màn login sau 2 giây
         } else {
             showError("Đăng ký thất bại, vui lòng thử lại!");
         }
     }
 
-    public void Login(MouseEvent event) throws IOException {
-        root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.show();
+    public void Login() throws IOException {
+        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
+
+        Stage newStage = new Stage(); // Tạo mới một sân khấu
+        newStage.setScene(new Scene(root));
+        newStage.show();
     }
 
     private void showError(String msg) {
