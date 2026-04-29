@@ -6,14 +6,10 @@ import uet.cs2043_9.group17.model.entity.Item;
 import java.time.LocalDateTime;
 import java.util.UUID;
 /**
- * Lớp Factory chuyên dùng để tạo ra các đối tượng vật phẩm thuộc loại Tác phẩm nghệ thuật (Art).
- * Áp dụng mẫu thiết kế Factory Method.
+ * Lớp Factory cụ thể chuyên dùng để "sản xuất" ra các đối tượng Tác phẩm nghệ thuật (Art).
+ * Kế thừa các thuộc tính và logic cơ bản từ {@link BaseItemFactory}.
  */
-public class ArtFactory implements ItemFactory {
-    private final String name;
-    private final String description;
-    private final String imageUrl;
-    private final String condition;
+public class ArtFactory extends BaseItemFactory {
     private final String artist;
     private final int year;
     private final String medium;
@@ -30,24 +26,21 @@ public class ArtFactory implements ItemFactory {
      */
     public ArtFactory(String name, String description, String imageUrl, String condition,
                       String artist, int year, String medium) {
-        this.name = name;
-        this.description = description;
-        this.imageUrl = imageUrl;
-        this.condition = condition;
+        super(name, description, imageUrl, condition);
         this.artist = artist;
         this.year = year;
         this.medium = medium;
     }
     /**
      * Tiến hành tạo và trả về một đối tượng Tác phẩm nghệ thuật mới.
-     * Quá trình này tự động sinh mã ID duy nhất và ghi nhận thời gian khởi tạo.
+     * Tự động tái sử dụng logic sinh ID và thời gian từ lớp cha.
      *
      * @return Đối tượng {@link Item} (cụ thể là lớp Art).
      */
     @Override
     public Item createItem() {
-        String id = UUID.randomUUID().toString();
-        LocalDateTime createdAt = LocalDateTime.now();
+        String id = java.util.UUID.randomUUID().toString();
+        java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
         return new Art(id, createdAt, name, description, imageUrl, condition, artist, year, medium);
     }
 }
