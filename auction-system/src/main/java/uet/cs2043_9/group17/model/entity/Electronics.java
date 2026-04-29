@@ -1,8 +1,8 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.model.entity;
 
 import java.time.LocalDateTime;
 
-class Electronics extends Item{
+public class Electronics extends Item{
     private String brand;
     private String model;
     private int warrantyMonths;

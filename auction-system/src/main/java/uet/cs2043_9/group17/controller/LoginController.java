@@ -1,3 +1,4 @@
+// auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
 package uet.cs2043_9.group17.controller;
 
 import javafx.fxml.FXML;
@@ -10,21 +11,17 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
-import org.mindrot.jbcrypt.BCrypt;
+import uet.cs2043_9.group17.model.entity.User;
 
 import java.io.IOException;
-import java.sql.*;
 
 public class LoginController {
-    String url = "jdbc:mysql://localhost:3306/my_app";
-    String users = "root";
 
     @FXML private TextField txtUsername;
     @FXML private PasswordField txtPassword;
     @FXML private Label lblError;
 
     private Stage stage;
-    private Scene scene;
     private Parent root;
 
     public void Register(MouseEvent event) throws IOException {
@@ -35,63 +32,39 @@ public class LoginController {
     }
 
     @FXML
-    private void handleLogin() throws Exception {
+    private void handleLogin() throws IOException {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
 
-        // Kiểm tra trống
         if (username.isEmpty() || password.isEmpty()) {
-            lblError.setText("Vui lòng nhập đầy đủ thông tin!");
+            showError("Vui lòng nhập đầy đủ thông tin!");
             return;
         }
 
-        // Tạm thời hardcode để test — sau này kết nối service thật
-        if (CheckAccount(username, hashPassword(password))) {
-            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
-            lblError.setText("Đăng nhập thành công!");
+        User user = DatabaseController.validateLogin(username, password);
 
-            // TODO: chuyển sang màn hình chính sau khi có
-            // goToMainScreen();
-
+        if (user != null) {
+            goToMainScreen(user);
         } else {
-            lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
-            lblError.setText("Sai username hoặc mật khẩu!");
+            showError("Sai username hoặc mật khẩu!");
         }
     }
-    //TODO: đang bug
-    public boolean CheckAccount(String username, String password){
-        String sql = "SELECT password FROM users WHERE username = ?";
-        try (Connection conn = DriverManager.getConnection(url, users, "");
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
+    private void showError(String msg) {
+        lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
+        lblError.setText(msg);
+    }
 
-            if (rs.next()) {
-                String hashedInDB = rs.getString("password");
-                if (BCrypt.checkpw(password, hashedInDB)) {
-                    System.out.println("Đăng nhập thành công!");
-                    return true;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
-    }
-    public String hashPassword(String plainTextPassword) {
-        // gensalt() tạo ra một "muối" ngẫu nhiên để trộn vào mật khẩu
-        // Kết quả sẽ có dạng như: $2a$10$vI8...
-        return BCrypt.hashpw(plainTextPassword, BCrypt.gensalt());
-    }
-    // Sẽ dùng sau khi có màn hình chính
-    private void goToMainScreen() throws Exception {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/main.fxml")
-        );
+    private void goToMainScreen(User user) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();
+
+        MainController mainController = loader.getController();
+        mainController.setCurrentUser(user);
+
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
+        stage.show();
     }
 }

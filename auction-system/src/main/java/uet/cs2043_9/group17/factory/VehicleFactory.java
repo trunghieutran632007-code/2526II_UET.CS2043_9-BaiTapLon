@@ -1,4 +1,7 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.factory;
+
+import uet.cs2043_9.group17.model.entity.Item;
+import uet.cs2043_9.group17.model.entity.Vehicle;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
