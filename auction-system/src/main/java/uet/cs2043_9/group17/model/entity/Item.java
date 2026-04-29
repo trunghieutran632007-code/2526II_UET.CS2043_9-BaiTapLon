@@ -7,11 +7,11 @@ public abstract class Item extends Entity {
     private String description;
     private String imageUrl;
     private String condition;
-    public Item(String id, LocalDateTime createdAt, String name, String description, String imageURL, String condition) {
+    public Item(String id, LocalDateTime createdAt, String name, String description, String imageUrl, String condition) {
         super(id,createdAt);
         this.name = name;
         this.description = description;
-        this.imageUrl = imageURL;
+        this.imageUrl = imageUrl;
         this.condition = condition;
     }
     public String getCategory(){return "";}

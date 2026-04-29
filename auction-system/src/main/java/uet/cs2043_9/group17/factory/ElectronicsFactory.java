@@ -6,15 +6,10 @@ import uet.cs2043_9.group17.model.entity.Item;
 import java.time.LocalDateTime;
 import java.util.UUID;
 /**
- * Lớp Factory chuyên dùng để tạo ra các đối tượng vật phẩm thuộc loại Điện tử (Electronics).
- * Áp dụng mẫu thiết kế Factory Method để ẩn giấu logic khởi tạo (sinh ID, gán thời gian)
- * khỏi client.
+ * Lớp Factory cụ thể chuyên dùng để "sản xuất" ra các đối tượng Thiết bị điện tử (Electronics).
+ * Kế thừa các thuộc tính và logic cơ bản từ {@link BaseItemFactory}.
  */
-public class ElectronicsFactory implements ItemFactory {
-    private final String name;
-    private final String description;
-    private final String imageUrl;
-    private final String condition;
+public class ElectronicsFactory extends BaseItemFactory {
     private final String brand;
     private final String model;
     private final int warrantyMonths;
@@ -31,10 +26,7 @@ public class ElectronicsFactory implements ItemFactory {
      */
     public ElectronicsFactory(String name, String description, String imageUrl, String condition,
                               String brand, String model, int warrantyMonths) {
-        this.name = name;
-        this.description = description;
-        this.imageUrl = imageUrl;
-        this.condition = condition;
+       super(name, description, imageUrl, condition);
         this.brand = brand;
         this.model = model;
         this.warrantyMonths = warrantyMonths;

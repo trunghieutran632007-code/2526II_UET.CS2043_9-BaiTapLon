@@ -6,14 +6,10 @@ import uet.cs2043_9.group17.model.entity.Vehicle;
 import java.time.LocalDateTime;
 import java.util.UUID;
 /**
- * Lớp Factory chuyên dùng để tạo ra các đối tượng vật phẩm thuộc loại Phương tiện giao thông (Vehicle).
- * Áp dụng mẫu thiết kế Factory Method.
+ * Lớp Factory cụ thể chuyên dùng để "sản xuất" ra các đối tượng Phương tiện giao thông (Vehicle).
+ * Kế thừa các thuộc tính và logic cơ bản từ {@link BaseItemFactory}.
  */
-public class VehicleFactory implements ItemFactory {
-    private final String name;
-    private final String description;
-    private final String imageUrl;
-    private final String condition;
+public class VehicleFactory extends BaseItemFactory {
     private final String make;
     private final String model;
     private final int year;
@@ -32,10 +28,7 @@ public class VehicleFactory implements ItemFactory {
      */
     public VehicleFactory(String name, String description, String imageUrl, String condition,
                           String make, String model, int year, int mileage) {
-        this.name = name;
-        this.description = description;
-        this.imageUrl = imageUrl;
-        this.condition = condition;
+        super(name, description, imageUrl, condition);
         this.make = make;
         this.model = model;
         this.year = year;
