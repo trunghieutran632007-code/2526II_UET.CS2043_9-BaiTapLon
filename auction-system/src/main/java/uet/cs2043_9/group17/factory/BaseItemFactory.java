@@ -1,14 +1,12 @@
 package uet.cs2043_9.group17.factory;
 
-import uet.cs2043_9.group17.model.entity.Item;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Lớp cha trừu tượng (Abstract Class) cung cấp nền tảng cho các Factory cụ thể.
- * Gói gọn các thuộc tính chung và logic khởi tạo cơ bản (sinh ID, sinh thời gian)
- * nhằm tuân thủ nguyên tắc DRY (Don't Repeat Yourself) trong mẫu thiết kế Factory Method.
+ * Lớp cha trừu tượng cung cấp nền tảng chung cho các Factory cụ thể.
+ * Gói gọn các thuộc tính chung và logic sinh ID, thời gian khởi tạo
+ * nhằm tuân thủ nguyên tắc DRY trong mẫu thiết kế Factory Method.
  */
 public abstract class BaseItemFactory implements ItemFactory {
     protected final String name;
@@ -32,20 +30,20 @@ public abstract class BaseItemFactory implements ItemFactory {
     }
 
     /**
-     * Phương thức hỗ trợ sinh mã định danh (ID) duy nhất cho vật phẩm.
+     * Sinh mã định danh (ID) duy nhất cho vật phẩm.
      *
      * @return Chuỗi UUID ngẫu nhiên.
      */
-    protected String Id() {
+    protected String generateId() {
         return UUID.randomUUID().toString();
     }
 
     /**
-     * Phương thức hỗ trợ lấy thời gian hiện tại của hệ thống.
+     * Lấy thời điểm hiện tại của hệ thống làm thời gian khởi tạo vật phẩm.
      *
      * @return Đối tượng {@link LocalDateTime} đại diện cho thời điểm vật phẩm được tạo.
      */
-    protected LocalDateTime CreatedAt() {
+    protected LocalDateTime generateCreatedAt() {
         return LocalDateTime.now();
     }
 }

@@ -3,19 +3,18 @@ package uet.cs2043_9.group17.factory;
 import uet.cs2043_9.group17.model.entity.Item;
 import uet.cs2043_9.group17.model.entity.Vehicle;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
 /**
- * Lớp Factory cụ thể chuyên dùng để "sản xuất" ra các đối tượng Phương tiện giao thông (Vehicle).
- * Kế thừa các thuộc tính và logic cơ bản từ {@link BaseItemFactory}.
+ * Factory cụ thể tạo ra các đối tượng Phương tiện giao thông ({@link Vehicle}).
+ * Kế thừa các thuộc tính và logic sinh ID, thời gian từ {@link BaseItemFactory}.
  */
 public class VehicleFactory extends BaseItemFactory {
     private final String make;
     private final String model;
     private final int year;
     private final int mileage;
+
     /**
-     * Khởi tạo nhà máy sản xuất phương tiện giao thông với các thông số cấu hình sẵn.
+     * Khởi tạo factory tạo phương tiện giao thông với các thông số cấu hình sẵn.
      *
      * @param name        Tên phương tiện.
      * @param description Mô tả chi tiết.
@@ -24,7 +23,7 @@ public class VehicleFactory extends BaseItemFactory {
      * @param make        Hãng sản xuất (VD: Toyota, Ford).
      * @param model       Dòng xe (VD: Camry, Ranger).
      * @param year        Năm sản xuất.
-     * @param mileage     Số quãng đường đã đi (số km/dặm).
+     * @param mileage     Số quãng đường đã đi (km).
      */
     public VehicleFactory(String name, String description, String imageUrl, String condition,
                           String make, String model, int year, int mileage) {
@@ -34,16 +33,16 @@ public class VehicleFactory extends BaseItemFactory {
         this.year = year;
         this.mileage = mileage;
     }
+
     /**
-     * Tiến hành tạo và trả về một đối tượng Phương tiện giao thông mới.
-     * Quá trình này tự động sinh mã ID duy nhất và ghi nhận thời gian khởi tạo.
+     * Tạo và trả về một đối tượng {@link Vehicle} mới.
+     * ID duy nhất và thời gian khởi tạo được sinh tự động từ lớp cha.
      *
-     * @return Đối tượng {@link Item} (cụ thể là lớp Vehicle).
+     * @return Đối tượng {@link Item} (cụ thể là {@link Vehicle}).
      */
     @Override
     public Item createItem() {
-        String id = UUID.randomUUID().toString();
-        LocalDateTime createdAt = LocalDateTime.now();
-        return new Vehicle(id, createdAt, name, description, imageUrl, condition, make, model, year, mileage);
+        return new Vehicle(generateId(), generateCreatedAt(), name, description, imageUrl, condition,
+                make, model, year, mileage);
     }
 }
