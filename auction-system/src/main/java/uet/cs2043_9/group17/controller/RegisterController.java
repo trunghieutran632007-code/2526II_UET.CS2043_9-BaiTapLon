@@ -15,6 +15,16 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 
+/**
+ * Lớp điều khiển giao diện đăng ký tài khoản.
+ * <p>
+ * Xử lý logic đăng ký người dùng mới, bao gồm kiểm tra dữ liệu nhập vào,
+ * kiểm tra trùng lặp tên đăng nhập/email, và lưu tài khoản vào cơ sở dữ liệu.
+ * </p>
+ *
+ * @author Nhóm 17 - CS2043
+ * @version 1.0
+ */
 public class RegisterController {
 
     @FXML private TextField txtUsername;
@@ -29,8 +39,15 @@ public class RegisterController {
     @FXML
     private void handleButtonClick(ActionEvent event) throws IOException { }
 
+    /**
+     * Xử lý sự kiện đăng ký khi người dùng nhấn nút "Đăng ký".
+     * <p>
+     * Kiểm tra dữ liệu nhập vào, xác minh tên đăng nhập và email chưa được sử dụng,
+     * sau đó thêm người dùng mới với vai trò mặc định là BIDDER.
+     * </p>
+     */
     @FXML
-    private void handleRegister() throws IOException {
+    private void handleRegister() {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
         String realname = txtUserRealName.getText().trim();
@@ -57,19 +74,23 @@ public class RegisterController {
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
-            Login();
             // TODO: tự động chuyển về màn login sau 2 giây
         } else {
             showError("Đăng ký thất bại, vui lòng thử lại!");
         }
     }
 
-    public void Login() throws IOException {
-        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
-
-        Stage newStage = new Stage(); // Tạo mới một sân khấu
-        newStage.setScene(new Scene(root));
-        newStage.show();
+    /**
+     * Chuyển hướng về màn hình đăng nhập khi người dùng nhấn vào liên kết đăng nhập.
+     *
+     * @param event sự kiện chuột khi nhấn vào liên kết
+     * @throws IOException nếu không thể tải file FXML đăng nhập
+     */
+    public void Login(MouseEvent event) throws IOException {
+        root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
+        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        stage.setScene(new Scene(root));
+        stage.show();
     }
 
     private void showError(String msg) {

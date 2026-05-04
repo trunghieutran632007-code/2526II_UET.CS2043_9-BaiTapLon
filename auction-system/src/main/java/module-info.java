@@ -14,4 +14,6 @@ module uet.cs2043_9.group17 {
     opens uet.cs2043_9.group17.observer to javafx.fxml;
     exports uet.cs2043_9.group17.factory;
     opens uet.cs2043_9.group17.factory to javafx.fxml;
+    exports uet.cs2043_9.group17.payment;
+    opens uet.cs2043_9.group17.payment to javafx.fxml;
 }
