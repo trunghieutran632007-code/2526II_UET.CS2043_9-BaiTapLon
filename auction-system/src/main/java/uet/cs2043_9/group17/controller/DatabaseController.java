@@ -9,11 +9,14 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.UUID;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 
 public class DatabaseController {
     private static final String URL = "jdbc:mysql://localhost:3306/my_app";
     private static final String DB_USER = "root";
     private static final String DB_PASSWORD = "";
+    private static final Logger LOGGER = Logger.getLogger(DatabaseController.class.getName());
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, DB_USER, DB_PASSWORD);
@@ -39,11 +42,11 @@ public class DatabaseController {
                 return switch (role) {
                     case "SELLER" -> new Seller(id, createdAt, username, email, passwordHash, role, new ArrayList<>(), 0.0);
                     case "ADMIN"  -> new Admin(id, createdAt, username, email, passwordHash, role, "STANDARD");
-                    default       -> new Bidder(id, createdAt, username, email, passwordHash, role, 0.0);
+                    default       -> new Bidder(id, createdAt, username, email, passwordHash, role);
                 };
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Error validating login for user: " + username, e);
         }
         return null;
     }
@@ -62,7 +65,7 @@ public class DatabaseController {
             return pstmt.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Error inserting user: " + username, e);
         }
         return false;
     }
@@ -77,7 +80,7 @@ public class DatabaseController {
             if (rs.next()) return rs.getInt(1) > 0;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Error checking if username exists: " + username, e);
         }
         return false;
     }
@@ -92,7 +95,7 @@ public class DatabaseController {
             if (rs.next()) return rs.getInt(1) > 0;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Error checking if email exists: " + email, e);
         }
         return false;
     }
