@@ -84,6 +84,13 @@ public class MainController implements Initializable {
         );
     }
 
+    /**
+     * Thiết lập các cột và hành vi hiển thị cho bảng danh sách phiên đấu giá.
+     * <p>
+     * Định dạng giá tiền theo VNĐ, hiển thị trạng thái bằng tiếng Việt,
+     * và thêm nút "Xem" ở cột hành động cho mỗi hàng.
+     * </p>
+     */
     private void setupTable() {
         colId          .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().auctionId()));
         colItem        .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().itemName()));
@@ -117,6 +124,9 @@ public class MainController implements Initializable {
         tableAuctions.setItems(allRows);
     }
 
+    /**
+     * Thiết lập danh sách lựa chọn cho bộ lọc trạng thái phiên đấu giá.
+     */
     private void setupStatusFilter() {
         cmbStatus.setItems(FXCollections.observableArrayList(
                 "Tất cả", "OPEN", "RUNNING", "FINISHED", "CANCELED", "PAID"
@@ -124,6 +134,13 @@ public class MainController implements Initializable {
         cmbStatus.setValue("Tất cả");
     }
 
+    /**
+     * Tải danh sách phiên đấu giá vào bảng hiển thị.
+     * <p>
+     * Hiện tại sử dụng dữ liệu mẫu để kiểm thử giao diện;
+     * sẽ được thay thế bằng truy vấn cơ sở dữ liệu trong tương lai.
+     * </p>
+     */
     private void loadAuctions() {
         // TODO: thay bằng DatabaseController.loadAuctions() khi có bảng auctions trong DB
         // Dữ liệu mẫu để test giao diện
@@ -185,6 +202,11 @@ public class MainController implements Initializable {
         lblStatus.setText("Chức năng tạo phiên đấu giá đang phát triển...");
     }
 
+    /**
+     * Xử lý sự kiện khi người dùng nhấn nút "Xem" trên một hàng đấu giá.
+     *
+     * @param row hàng dữ liệu {@link AuctionRow} của phiên đấu giá được chọn
+     */
     private void handleViewAuction(AuctionRow row) {
         // TODO: mở màn hình chi tiết / đặt giá
         lblStatus.setText("Đang xem: [" + row.auctionId() + "] " + row.itemName()
@@ -205,7 +227,12 @@ public class MainController implements Initializable {
         stage.show();
     }
 
-    // Hiển thị trạng thái bằng tiếng Việt
+    /**
+     * Chuyển trạng thái phiên đấu giá sang nhãn tiếng Việt để hiển thị.
+     *
+     * @param s trạng thái cần chuyển đổi
+     * @return chuỗi nhãn tiếng Việt tương ứng với trạng thái
+     */
     private String statusLabel(AuctionStatus s) {
         return switch (s) {
             case OPEN     -> "Sắp diễn ra";

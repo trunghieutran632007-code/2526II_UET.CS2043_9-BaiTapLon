@@ -36,6 +36,12 @@ public class RegisterController {
     private Stage stage;
     private Parent root;
 
+    /**
+     * Phương thức xử lý sự kiện chung cho các nút (chưa được triển khai).
+     *
+     * @param event sự kiện hành động được kích hoạt
+     * @throws IOException nếu có lỗi I/O xảy ra trong quá trình xử lý
+     */
     @FXML
     private void handleButtonClick(ActionEvent event) throws IOException { }
 
@@ -93,6 +99,11 @@ public class RegisterController {
         stage.show();
     }
 
+    /**
+     * Hiển thị thông báo lỗi với màu đỏ trên giao diện đăng ký.
+     *
+     * @param msg nội dung thông báo lỗi cần hiển thị
+     */
     private void showError(String msg) {
         lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
         lblError.setText(msg);
