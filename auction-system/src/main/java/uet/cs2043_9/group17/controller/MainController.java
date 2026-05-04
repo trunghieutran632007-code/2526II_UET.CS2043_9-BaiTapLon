@@ -19,6 +19,16 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ResourceBundle;
 
+/**
+ * Lớp điều khiển giao diện màn hình chính của hệ thống đấu giá.
+ * <p>
+ * Quản lý hiển thị danh sách phiên đấu giá, chức năng tìm kiếm, lọc theo trạng thái,
+ * và điều hướng đến các màn hình chi tiết hoặc đăng xuất.
+ * </p>
+ *
+ * @author Nhóm 17 - CS2043
+ * @version 1.0
+ */
 public class MainController implements Initializable {
 
     @FXML private Label lblWelcome;
@@ -40,6 +50,15 @@ public class MainController implements Initializable {
     private final ObservableList<AuctionRow> allRows = FXCollections.observableArrayList();
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /**
+     * Khởi tạo giao diện màn hình chính.
+     * <p>
+     * Thiết lập bảng dữ liệu, bộ lọc trạng thái và tải danh sách phiên đấu giá.
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupTable();
@@ -47,7 +66,15 @@ public class MainController implements Initializable {
         loadAuctions();
     }
 
-    // Gọi từ LoginController để truyền user đã đăng nhập
+    /**
+     * Thiết lập người dùng hiện tại sau khi đăng nhập thành công.
+     * <p>
+     * Được gọi từ {@link LoginController} để truyền thông tin người dùng.
+     * Hiển thị lời chào và ẩn/hiện nút tạo phiên đấu giá dựa trên vai trò.
+     * </p>
+     *
+     * @param user đối tượng {@link User} đã đăng nhập
+     */
     public void setCurrentUser(User user) {
         this.currentUser = user;
         lblWelcome.setText("Xin chào, " + user.getUsername() + "  [" + user.getRole() + "]");
@@ -57,6 +84,13 @@ public class MainController implements Initializable {
         );
     }
 
+    /**
+     * Thiết lập các cột và hành vi hiển thị cho bảng danh sách phiên đấu giá.
+     * <p>
+     * Định dạng giá tiền theo VNĐ, hiển thị trạng thái bằng tiếng Việt,
+     * và thêm nút "Xem" ở cột hành động cho mỗi hàng.
+     * </p>
+     */
     private void setupTable() {
         colId          .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().auctionId()));
         colItem        .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().itemName()));
@@ -90,6 +124,9 @@ public class MainController implements Initializable {
         tableAuctions.setItems(allRows);
     }
 
+    /**
+     * Thiết lập danh sách lựa chọn cho bộ lọc trạng thái phiên đấu giá.
+     */
     private void setupStatusFilter() {
         cmbStatus.setItems(FXCollections.observableArrayList(
                 "Tất cả", "OPEN", "RUNNING", "FINISHED", "CANCELED", "PAID"
@@ -97,6 +134,13 @@ public class MainController implements Initializable {
         cmbStatus.setValue("Tất cả");
     }
 
+    /**
+     * Tải danh sách phiên đấu giá vào bảng hiển thị.
+     * <p>
+     * Hiện tại sử dụng dữ liệu mẫu để kiểm thử giao diện;
+     * sẽ được thay thế bằng truy vấn cơ sở dữ liệu trong tương lai.
+     * </p>
+     */
     private void loadAuctions() {
         // TODO: thay bằng DatabaseController.loadAuctions() khi có bảng auctions trong DB
         // Dữ liệu mẫu để test giao diện
@@ -120,6 +164,9 @@ public class MainController implements Initializable {
         lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
     }
 
+    /**
+     * Xử lý tìm kiếm phiên đấu giá theo từ khóa và trạng thái.
+     */
     @FXML
     private void handleSearch() {
         String keyword = txtSearch.getText().trim().toLowerCase();
@@ -135,6 +182,9 @@ public class MainController implements Initializable {
         lblStatus.setText("Tìm thấy " + result.size() + " kết quả");
     }
 
+    /**
+     * Đặt lại bộ lọc tìm kiếm và hiển thị toàn bộ danh sách phiên đấu giá.
+     */
     @FXML
     private void handleReset() {
         txtSearch.clear();
@@ -143,18 +193,31 @@ public class MainController implements Initializable {
         lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
     }
 
+    /**
+     * Xử lý sự kiện tạo phiên đấu giá mới (dành cho Seller).
+     */
     @FXML
     private void handleCreate() {
         // TODO: mở màn hình tạo phiên đấu giá (Seller)
         lblStatus.setText("Chức năng tạo phiên đấu giá đang phát triển...");
     }
 
+    /**
+     * Xử lý sự kiện khi người dùng nhấn nút "Xem" trên một hàng đấu giá.
+     *
+     * @param row hàng dữ liệu {@link AuctionRow} của phiên đấu giá được chọn
+     */
     private void handleViewAuction(AuctionRow row) {
         // TODO: mở màn hình chi tiết / đặt giá
         lblStatus.setText("Đang xem: [" + row.auctionId() + "] " + row.itemName()
                 + "  —  Giá hiện tại: " + String.format("%,.0f VNĐ", row.currentPrice()));
     }
 
+    /**
+     * Xử lý đăng xuất và quay về màn hình đăng nhập.
+     *
+     * @throws IOException nếu không thể tải file FXML đăng nhập
+     */
     @FXML
     private void handleLogout() throws IOException {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
@@ -164,7 +227,12 @@ public class MainController implements Initializable {
         stage.show();
     }
 
-    // Hiển thị trạng thái bằng tiếng Việt
+    /**
+     * Chuyển trạng thái phiên đấu giá sang nhãn tiếng Việt để hiển thị.
+     *
+     * @param s trạng thái cần chuyển đổi
+     * @return chuỗi nhãn tiếng Việt tương ứng với trạng thái
+     */
     private String statusLabel(AuctionStatus s) {
         return switch (s) {
             case OPEN     -> "Sắp diễn ra";
@@ -175,7 +243,16 @@ public class MainController implements Initializable {
         };
     }
 
-    // Model cho mỗi hàng trong TableView
+    /**
+     * Bản ghi (record) đại diện cho một hàng trong bảng danh sách đấu giá.
+     *
+     * @param auctionId    mã phiên đấu giá
+     * @param itemName     tên sản phẩm
+     * @param startPrice   giá khởi điểm
+     * @param currentPrice giá hiện tại
+     * @param status       trạng thái phiên đấu giá
+     * @param endTime      thời gian kết thúc
+     */
     public record AuctionRow(
             String auctionId,
             String itemName,

@@ -15,6 +15,16 @@ import uet.cs2043_9.group17.model.entity.User;
 
 import java.io.IOException;
 
+/**
+ * Lớp điều khiển giao diện đăng nhập.
+ * <p>
+ * Xử lý logic đăng nhập người dùng, bao gồm xác thực thông tin
+ * và điều hướng đến màn hình chính hoặc màn hình đăng ký.
+ * </p>
+ *
+ * @author Nhóm 17 - CS2043
+ * @version 1.0
+ */
 public class LoginController {
 
     @FXML private TextField txtUsername;
@@ -24,6 +34,12 @@ public class LoginController {
     private Stage stage;
     private Parent root;
 
+    /**
+     * Chuyển hướng đến màn hình đăng ký khi người dùng nhấn vào liên kết đăng ký.
+     *
+     * @param event sự kiện chuột khi nhấn vào liên kết
+     * @throws IOException nếu không thể tải file FXML đăng ký
+     */
     public void Register(MouseEvent event) throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
@@ -31,6 +47,15 @@ public class LoginController {
         stage.show();
     }
 
+    /**
+     * Xử lý sự kiện đăng nhập khi người dùng nhấn nút "Đăng nhập".
+     * <p>
+     * Kiểm tra thông tin nhập vào, gọi {@link DatabaseController#validateLogin(String, String)}
+     * để xác thực, và chuyển đến màn hình chính nếu đăng nhập thành công.
+     * </p>
+     *
+     * @throws IOException nếu không thể tải file FXML màn hình chính
+     */
     @FXML
     private void handleLogin() throws IOException {
         String username = txtUsername.getText().trim();
@@ -50,11 +75,26 @@ public class LoginController {
         }
     }
 
+    /**
+     * Hiển thị thông báo lỗi với màu đỏ trên giao diện đăng nhập.
+     *
+     * @param msg nội dung thông báo lỗi cần hiển thị
+     */
     private void showError(String msg) {
         lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
         lblError.setText(msg);
     }
 
+    /**
+     * Chuyển sang màn hình chính sau khi người dùng đăng nhập thành công.
+     * <p>
+     * Tải file FXML chính, truyền đối tượng người dùng vào {@link MainController},
+     * và cập nhật tiêu đề cửa sổ.
+     * </p>
+     *
+     * @param user đối tượng {@link User} đã đăng nhập
+     * @throws IOException nếu không thể tải file FXML màn hình chính
+     */
     private void goToMainScreen(User user) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();

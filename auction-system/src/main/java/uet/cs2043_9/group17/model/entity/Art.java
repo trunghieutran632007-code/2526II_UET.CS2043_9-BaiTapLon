@@ -1,26 +1,33 @@
 package uet.cs2043_9.group17.model.entity;
 
 import java.time.LocalDateTime;
+
 /**
- Lớp đại diện cho mặt hàng Tác phẩm nghệ thuật (Art), kế thừa từ lớp Item.
- Bổ sung các thuộc tính đặc thù của tác phẩm nghệ thuật như nghệ sĩ, năm sáng tác và chất liệu.
+ * Lớp đại diện cho vật phẩm nghệ thuật trong hệ thống đấu giá.
+ * <p>
+ * Mở rộng từ {@link Item} với các thuộc tính đặc thù của tác phẩm nghệ thuật:
+ * tên nghệ sĩ, năm sáng tác và chất liệu thể hiện (sơn dầu, màu nước, tượng đồng…).
+ * </p>
+ *
+ * @see Item
  */
 public class Art extends Item{
     private String artist;
     private int year;
     private String medium;
+
     /**
-     * Hàm khởi tạo đối tượng tác phẩm nghệ thuật.
+     * Khởi tạo một tác phẩm nghệ thuật với đầy đủ thông tin.
      *
-     * @param id          Mã định danh duy nhất.
-     * @param createdAt   Thời gian tạo/đăng sản phẩm.
-     * @param name        Tên tác phẩm.
-     * @param description Mô tả chi tiết.
-     * @param imageURL    URL hình ảnh của tác phẩm.
-     * @param condition   Tình trạng bảo quản.
-     * @param artist      Tên nghệ sĩ/tác giả sáng tác.
-     * @param year        Năm sáng tác.
-     * @param medium      Chất liệu sử dụng (ví dụ: Sơn dầu, Màu nước, Gỗ).
+     * @param id          mã định danh duy nhất
+     * @param createdAt   thời điểm tạo
+     * @param name        tên tác phẩm
+     * @param description mô tả nội dung/ý nghĩa tác phẩm
+     * @param imageURL    đường dẫn ảnh
+     * @param condition   tình trạng bảo quản
+     * @param artist      tên nghệ sĩ/tác giả
+     * @param year        năm hoàn thành
+     * @param medium      chất liệu thể hiện (Sơn dầu, Màu nước, …)
      */
     public Art(String id, LocalDateTime createdAt, String name, String description, String imageURL, String condition, String artist, int year, String medium) {
         super(id, createdAt, name, description, imageURL, condition);
@@ -28,18 +35,43 @@ public class Art extends Item{
         this.year = year;
         this.medium = medium;
     }
-    //Các hàm getter
+
+    /**
+     * Trả về danh mục cố định "ART" cho mọi tác phẩm nghệ thuật.
+     * <p>
+     * Ghi đè {@link Item#getCategory()} để phân biệt với các loại vật phẩm khác.
+     * </p>
+     *
+     * @return chuỗi {@code "ART"}
+     */
     public String getCategory(){
         return "ART";
     }
+
+    /**
+     * Lấy tên nghệ sĩ/tác giả của tác phẩm.
+     *
+     * @return tên nghệ sĩ
+     */
     public String getArtist() {
         return artist;
     }
+
+    /**
+     * Lấy chất liệu thể hiện của tác phẩm.
+     *
+     * @return chuỗi mô tả chất liệu (ví dụ: "Sơn dầu", "Tượng đồng")
+     */
     public String getMedium() {
         return medium;
     }
-    //In ra màn hình các thông tin chi tiết của tác phẩm nghệ thuật
-    @Override
+
+    /**
+     * In thông tin chi tiết của tác phẩm nghệ thuật ra console.
+     * <p>
+     * Bao gồm: ID, tên, mô tả, danh mục, tên nghệ sĩ và chất liệu.
+     * </p>
+     */
     public void printInfo(){
         System.out.println("Thong tin san pham bao gom: ");
         System.out.println("ID: " + getId());

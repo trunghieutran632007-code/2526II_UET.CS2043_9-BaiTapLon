@@ -5,6 +5,23 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.time.LocalDateTime;
 
+/**
+ * Lớp trừu tượng đại diện cho người dùng trong hệ thống đấu giá.
+ * <p>
+ * Đây là lớp cha chung cho ba loại người dùng cụ thể:
+ * </p>
+ * <ul>
+ *   <li>{@link Admin} - quản trị viên hệ thống</li>
+ *   <li>{@link Seller} - người bán/đăng vật phẩm để đấu giá</li>
+ *   <li>{@link Bidder} - người tham gia đấu giá</li>
+ * </ul>
+ * <p>
+ * Lớp lưu trữ các thông tin chung mà mọi tài khoản đều cần có:
+ * tên đăng nhập, email, mật khẩu (dạng băm) và vai trò trong hệ thống.
+ * </p>
+ *
+ * @see Entity
+ */
 public abstract class User extends Entity {
     String url = "jdbc:mysql://localhost:3306/my_app";
     String dbUser = "root";
@@ -14,6 +31,16 @@ public abstract class User extends Entity {
     private String passwordHash;
     private String role;
 
+    /**
+     * Khởi tạo một tài khoản người dùng với đầy đủ thông tin cơ bản.
+     *
+     * @param id           mã định danh duy nhất của người dùng (thường là UUID)
+     * @param createdAt    thời điểm tạo tài khoản
+     * @param username     tên đăng nhập (dùng để đăng nhập vào hệ thống)
+     * @param email        địa chỉ email liên hệ
+     * @param passwordHash mật khẩu đã được băm (hash) - không lưu mật khẩu thô
+     * @param role         vai trò trong hệ thống: ADMIN, SELLER, hoặc BIDDER
+     */
     public User(String id, LocalDateTime createdAt, String username, String email, String passwordHash, String role) {
         super(id, createdAt);
         this.username = username;
@@ -22,32 +49,55 @@ public abstract class User extends Entity {
         this.role = role; // BUG FIX: trước đây bị thiếu dòng này
     }
 
-    protected void AddToDataBase(User user) {
-        // FIX: SQL trước có 3 cột nhưng 4 dấu ?, giờ thêm id và role cho đủ
-        String sql = "INSERT INTO users (id, username, email, passwordHash, role) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DriverManager.getConnection(url, dbUser, "");
-             PreparedStatement statement = conn.prepareStatement(sql)) {
-
-            statement.setString(1, user.getId());
-            statement.setString(2, user.getUsername());
-            statement.setString(3, user.getEmail());
-            statement.setString(4, user.getPassword());
-            statement.setString(5, user.getRole());
-
-            int rowsInserted = statement.executeUpdate();
-            if (rowsInserted > 0) {
-                System.out.println("Đã lưu user vào database thành công!");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
+    /**
+     * Lấy chuỗi mật khẩu đã được băm của người dùng.
+     * <p>
+     * Lưu ý: phương thức trả về dạng băm, không phải mật khẩu gốc.
+     * </p>
+     *
+     * @return chuỗi mật khẩu băm
+     */
     public String getPassword() { return passwordHash; }
+
+    /**
+     * Lấy tên đăng nhập của người dùng.
+     *
+     * @return chuỗi {@code username}
+     */
     public String getUsername() { return username; }
+
+    /**
+     * Lấy địa chỉ email của người dùng.
+     *
+     * @return chuỗi email
+     */
     public String getEmail() { return email; }
+
+    /**
+     * Lấy vai trò của người dùng trong hệ thống.
+     *
+     * @return chuỗi vai trò (ADMIN / SELLER / BIDDER)
+     */
     public String getRole() { return role; }
 
+    /**
+     * Thực hiện đăng nhập đơn giản: so sánh mật khẩu nhập vào với mật khẩu băm đã lưu.
+     * <p>
+     * Lưu ý: trong môi trường thực tế, phương thức này nên so sánh sau khi đã băm
+     * mật khẩu nhập vào (ví dụ dùng BCrypt) thay vì so sánh trực tiếp.
+     * </p>
+     *
+     * @param password mật khẩu được người dùng nhập vào để đăng nhập
+     * @return {@code true} nếu mật khẩu trùng khớp, {@code false} nếu sai
+     */
     public boolean login(String password) { return passwordHash.equals(password); }
+
+    /**
+     * Thực hiện đăng xuất khỏi hệ thống.
+     * <p>
+     * Hiện tại chỉ in thông báo ra console; sẽ được mở rộng để xử lý
+     * dọn dẹp session hoặc cập nhật trạng thái đăng nhập trong DB.
+     * </p>
+     */
     public void logout() { System.out.println("Logged out"); }
 }
