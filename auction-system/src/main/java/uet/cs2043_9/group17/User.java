@@ -1,5 +1,7 @@
 package uet.cs2043_9.group17;
 
+import uet.cs2043_9.group17.model.entity.Entity;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -8,7 +10,7 @@ import java.time.LocalDateTime;
  Lớp trừu tượng đại diện cho Người dùng (User) trong hệ thống, kế thừa từ Entity.
  Quản lý thông tin tài khoản, xác thực đăng nhập và giao tiếp với cơ sở dữ liệu.
  */
-public abstract class User extends Entity{
+public abstract class User extends Entity {
     String url = "jdbc:mysql://localhost:3306/my_app";
     String users = "root";
     private String username;
