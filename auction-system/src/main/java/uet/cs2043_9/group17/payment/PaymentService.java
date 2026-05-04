@@ -4,6 +4,7 @@ package uet.cs2043_9.group17.payment;
  * Interface định nghĩa hợp đồng cho dịch vụ thanh toán bên thứ ba.
  * Cho phép tích hợp linh hoạt với các cổng thanh toán như VNPay, Stripe, PayPal, v.v.
  * mà không cần thay đổi logic nghiệp vụ bên trong hệ thống.
+ * Nhóm em dự định dùng VNPay.
  */
 public interface PaymentService {
 
