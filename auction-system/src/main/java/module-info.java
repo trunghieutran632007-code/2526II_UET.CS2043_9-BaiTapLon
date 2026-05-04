@@ -4,8 +4,8 @@ module uet.cs2043_9.group17 {
     requires java.desktop;
     requires java.sql;
     opens uet.cs2043_9.group17 to javafx.fxml;
-    exports uet.cs2043_9.group17.controller;
-    opens uet.cs2043_9.group17.controller to javafx.fxml;
+    exports uet.cs2043_9.group17.controller_DEMO;
+    opens uet.cs2043_9.group17.controller_DEMO to javafx.fxml;
     exports uet.cs2043_9.group17;
     exports uet.cs2043_9.group17.model.entity;
     opens uet.cs2043_9.group17.model.entity to javafx.fxml;
