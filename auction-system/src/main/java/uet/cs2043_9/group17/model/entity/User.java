@@ -22,27 +22,6 @@ public abstract class User extends Entity {
         this.role = role; // BUG FIX: trước đây bị thiếu dòng này
     }
 
-    protected void AddToDataBase(User user) {
-        // FIX: SQL trước có 3 cột nhưng 4 dấu ?, giờ thêm id và role cho đủ
-        String sql = "INSERT INTO users (id, username, email, passwordHash, role) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DriverManager.getConnection(url, dbUser, "");
-             PreparedStatement statement = conn.prepareStatement(sql)) {
-
-            statement.setString(1, user.getId());
-            statement.setString(2, user.getUsername());
-            statement.setString(3, user.getEmail());
-            statement.setString(4, user.getPassword());
-            statement.setString(5, user.getRole());
-
-            int rowsInserted = statement.executeUpdate();
-            if (rowsInserted > 0) {
-                System.out.println("Đã lưu user vào database thành công!");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
     public String getPassword() { return passwordHash; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }
