@@ -51,7 +51,7 @@ public class DatabaseController {
      * @return đối tượng {@link User} nếu đăng nhập thành công, {@code null} nếu sai thông tin
      */
     public static User validateLogin(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND passwordHash = ?";
+        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -60,9 +60,9 @@ public class DatabaseController {
             ResultSet rs = pstmt.executeQuery();
 
             if (rs.next()) {
-                String id = rs.getString("id");
+                String id = rs.getString("uid");
                 String email = rs.getString("email");
-                String passwordHash = rs.getString("passwordHash");
+                String passwordHash = rs.getString("password");
                 String role = rs.getString("role");
                 LocalDateTime createdAt = rs.getTimestamp("createdAt").toLocalDateTime();
 
@@ -88,7 +88,7 @@ public class DatabaseController {
      * @return {@code true} nếu thêm thành công, {@code false} nếu thất bại
      */
     public static boolean insertUser(String username, String email, String password, String role) {
-        String sql = "INSERT INTO users (id, username, email, passwordHash, role) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users (uid, username, email, password, role, createdAt) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -97,6 +97,7 @@ public class DatabaseController {
             pstmt.setString(3, email);
             pstmt.setString(4, password);
             pstmt.setString(5, role);
+            pstmt.setTimestamp(6, Timestamp.valueOf(LocalDateTime.now()));
             return pstmt.executeUpdate() > 0;
 
         } catch (SQLException e) {

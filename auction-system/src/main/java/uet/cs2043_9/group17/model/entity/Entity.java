@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * </p>
  */
 public abstract class Entity {
-    private String id;
+    private String id = "0";
     private LocalDateTime createdAt;
 
     /**
@@ -33,7 +33,7 @@ public abstract class Entity {
      * @param createdAt thời điểm tạo thực thể; có thể {@code null} (sẽ tự gán bằng thời gian hiện tại)
      */
     public Entity(String id, LocalDateTime createdAt) {
-        this.id = id;
+        //this.id = id;
         this.createdAt = (createdAt != null) ? createdAt : LocalDateTime.now();
     }
 
