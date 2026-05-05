@@ -110,7 +110,7 @@ public class Auction implements Subject {
      * @return {@code true} nếu việc đặt giá hợp lệ và thành công, {@code false} nếu thất bại.
      */
     public synchronized boolean placeBid(Bidder b, double amt) {
-        // ki8eemr tra hợp lệ để đấu giá
+        // kiểm tra hợp lệ để đấu giá
         // Chỉ cho phép đặt giá khi phiên đấu giá đang diễn ra (RUNNING)
         if (this.status != AuctionStatus.RUNNING) {
             System.out.println("Buoi dau gia chua bat dau hoac da dong !");
