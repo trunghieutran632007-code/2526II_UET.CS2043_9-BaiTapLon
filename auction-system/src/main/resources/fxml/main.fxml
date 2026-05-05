@@ -4,7 +4,7 @@
 <?import javafx.geometry.Insets?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="uet.cs2043_9.group17.controller.MainController"
+            fx:controller="uet.cs2043_9.group17.controller_DEMO.MainController"
             prefWidth="960" prefHeight="620">
 
     <!-- ===== HEADER ===== -->

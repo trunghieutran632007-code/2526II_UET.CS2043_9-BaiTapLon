@@ -9,7 +9,7 @@
       spacing="14"
       prefWidth="380" prefHeight="420"
       xmlns:fx="http://javafx.com/fxml"
-      fx:controller="uet.cs2043_9.group17.controller.LoginController">
+      fx:controller="uet.cs2043_9.group17.controller_DEMO.LoginController">
 
     <padding><Insets top="40" bottom="40" left="50" right="50"/></padding>
 

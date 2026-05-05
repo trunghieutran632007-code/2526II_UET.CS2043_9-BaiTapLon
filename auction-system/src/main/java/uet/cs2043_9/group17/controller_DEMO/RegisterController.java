@@ -1,5 +1,5 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/RegisterController.java
-package uet.cs2043_9.group17.controller;
+package uet.cs2043_9.group17.controller_DEMO;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
