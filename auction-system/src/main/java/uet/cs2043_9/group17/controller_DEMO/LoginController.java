@@ -1,5 +1,5 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
-package uet.cs2043_9.group17.controller;
+package uet.cs2043_9.group17.controller_DEMO;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -75,11 +75,26 @@ public class LoginController {
         }
     }
 
+    /**
+     * Hiển thị thông báo lỗi với màu đỏ trên giao diện đăng nhập.
+     *
+     * @param msg nội dung thông báo lỗi cần hiển thị
+     */
     private void showError(String msg) {
         lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
         lblError.setText(msg);
     }
 
+    /**
+     * Chuyển sang màn hình chính sau khi người dùng đăng nhập thành công.
+     * <p>
+     * Tải file FXML chính, truyền đối tượng người dùng vào {@link MainController},
+     * và cập nhật tiêu đề cửa sổ.
+     * </p>
+     *
+     * @param user đối tượng {@link User} đã đăng nhập
+     * @throws IOException nếu không thể tải file FXML màn hình chính
+     */
     private void goToMainScreen(User user) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();

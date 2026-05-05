@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17.controller;
+package uet.cs2043_9.group17.controller_DEMO;
 
 import uet.cs2043_9.group17.model.entity.Admin;
 import uet.cs2043_9.group17.model.entity.Bidder;

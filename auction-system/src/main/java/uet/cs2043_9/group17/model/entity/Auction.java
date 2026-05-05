@@ -187,19 +187,115 @@ public class Auction implements Subject {
         return this.status;
     }
 
-    // Thêm vào cuối Auction.java — các getter còn thiếu
+    /**
+     * Lấy mã định danh duy nhất của phiên đấu giá.
+     *
+     * @return chuỗi {@code auctionId}
+     */
     public String getAuctionId()     { return auctionId; }
+
+    /**
+     * Lấy giá khởi điểm của phiên đấu giá.
+     *
+     * @return giá khởi điểm
+     */
     public double getStartPrice()    { return startPrice; }
+
+    /**
+     * Lấy giá cao nhất hiện tại của phiên đấu giá.
+     * <p>
+     * Giá này được cập nhật mỗi khi có người đặt giá hợp lệ qua {@link #placeBid(Bidder, double)}.
+     * </p>
+     *
+     * @return giá hiện tại
+     */
     public double getCurrentPrice()  { return currentPrice; }
+
+    /**
+     * Lấy giá sàn ẩn (reserve price) - mức giá tối thiểu để Seller đồng ý bán.
+     * <p>
+     * Nếu khi phiên đấu giá kết thúc, giá hiện tại không đạt mức này,
+     * phiên sẽ được chuyển sang trạng thái {@link AuctionStatus#CANCELED}.
+     * </p>
+     *
+     * @return giá sàn ẩn
+     */
     public double getReservePrice()  { return reservePrice; }
+
+    /**
+     * Lấy thời điểm bắt đầu phiên đấu giá.
+     *
+     * @return đối tượng {@link LocalDateTime} biểu diễn thời điểm bắt đầu
+     */
     public LocalDateTime getStartTime() { return startTime; }
+
+    /**
+     * Lấy thời điểm kết thúc dự kiến của phiên đấu giá.
+     * <p>
+     * Có thể bị thay đổi bởi {@link #extendTime(int)} khi có người đặt giá phút cuối.
+     * </p>
+     *
+     * @return đối tượng {@link LocalDateTime} biểu diễn thời điểm kết thúc
+     */
     public LocalDateTime getEndTime()   { return endTime; }
+
+    /**
+     * Lấy người đang dẫn đầu phiên đấu giá (đặt giá cao nhất hiện tại).
+     *
+     * @return {@link Bidder} đang dẫn đầu, hoặc {@code null} nếu chưa có ai đặt giá
+     */
     public Bidder getCurrentLeader() { return currentLeader; }
+
+    /**
+     * Lấy vật phẩm đang được đem ra đấu giá trong phiên này.
+     *
+     * @return đối tượng {@link Item} của phiên đấu giá
+     */
     public Item getItem()            { return item; }
+
+    /**
+     * Lấy thông tin người bán (Seller) đã tạo phiên đấu giá này.
+     *
+     * @return đối tượng {@link Seller}
+     */
     public Seller getSeller()        { return seller; }
+
+    /**
+     * Lấy lịch sử các lượt đặt giá của phiên đấu giá.
+     * <p>
+     * Mỗi {@link BidTransaction} ghi nhận: ai đặt, đặt bao nhiêu, lúc nào,
+     * có phải auto-bid hay không.
+     * </p>
+     *
+     * @return danh sách các lượt đặt giá
+     */
     public List<BidTransaction> getBids() { return bids; }
 
+    /**
+     * Gán vật phẩm cho phiên đấu giá.
+     * <p>
+     * Thường được gọi sau khi tạo phiên đấu giá để liên kết với vật phẩm tương ứng.
+     * </p>
+     *
+     * @param item vật phẩm đem ra đấu giá
+     */
     public void setItem(Item item)     { this.item = item; }
+
+    /**
+     * Gán người bán (Seller) cho phiên đấu giá.
+     *
+     * @param seller người bán đã tạo phiên đấu giá
+     */
     public void setSeller(Seller seller) { this.seller = seller; }
+
+    /**
+     * Cập nhật trạng thái của phiên đấu giá.
+     * <p>
+     * Thường được dùng nội bộ hoặc bởi {@link Admin} khi cần can thiệp
+     * (ví dụ: hủy phiên do vi phạm).
+     * </p>
+     *
+     * @param status trạng thái mới
+     */
     public void setStatus(AuctionStatus status) { this.status = status; }
 }

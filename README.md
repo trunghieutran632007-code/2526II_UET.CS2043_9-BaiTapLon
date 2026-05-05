@@ -2,7 +2,7 @@
 | Mã sinh viên | Họ và tên |
 | :--- | :--- |
 |25021776 | Nguyễn Tiến Hoàng (nhóm trưởng)|
-|25021769 | Trần Trung Hiếu (quản lý chương trình)|
+|25021769 | Trần Trung Hiếu|
 |25021720 | Tô Hải Đăng|
 |25021762 | Nguyễn Mậu Hiếu|
 
@@ -11,3 +11,5 @@
 | :--- | :----: | ---: |
 | Backend & Database | 2 người | Quản lý logic Server, cấu trúc CSDL, API/Socket, xử lý đồng thời và thuật toán nâng cao. |
 | Frontend & Client | 2 người | Xây dựng GUI JavaFX, tích hợp FXML, biểu đồ realtime và giao tiếp với Server |
+
+Class Diagram: https://trunghieutran632007-code.github.io/ClassDiagram/
