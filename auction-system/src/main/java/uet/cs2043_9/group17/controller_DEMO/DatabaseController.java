@@ -25,7 +25,7 @@ import java.util.logging.Level;
 public class DatabaseController {
     private static final String URL = "jdbc:mysql://localhost:3306/my_app";
     private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "";
+    private static final String DB_PASSWORD = "12345678";
     private static final Logger LOGGER = Logger.getLogger(DatabaseController.class.getName());
 
     /**
@@ -133,6 +133,21 @@ public class DatabaseController {
      * @param email địa chỉ email cần kiểm tra
      * @return {@code true} nếu email đã tồn tại, {@code false} nếu chưa
      */
+    public static boolean updateUserRole(String uid, String newRole) {
+        String sql = "UPDATE users SET role = ? WHERE uid = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, newRole);
+            pstmt.setString(2, uid);
+            return pstmt.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error updating role for user: " + uid, e);
+        }
+        return false;
+    }
+
     public static boolean emailExists(String email) {
         String sql = "SELECT COUNT(*) FROM users WHERE email = ?";
         try (Connection conn = getConnection();

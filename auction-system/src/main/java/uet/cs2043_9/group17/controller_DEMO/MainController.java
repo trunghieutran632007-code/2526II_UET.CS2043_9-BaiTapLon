@@ -36,6 +36,7 @@ public class MainController implements Initializable {
     @FXML private TextField txtSearch;
     @FXML private ComboBox<String> cmbStatus;
     @FXML private Button btnCreate;
+    @FXML private Button btnSwitchRole;
 
     @FXML private TableView<AuctionRow> tableAuctions;
     @FXML private TableColumn<AuctionRow, String> colId;
@@ -77,11 +78,19 @@ public class MainController implements Initializable {
      */
     public void setCurrentUser(User user) {
         this.currentUser = user;
-        lblWelcome.setText("Xin chào, " + user.getUsername() + "  [" + user.getRole() + "]");
-        // Chỉ Seller và Admin mới thấy nút tạo phiên đấu giá
-        btnCreate.setVisible(
-                user.getRole().equals("SELLER") || user.getRole().equals("ADMIN")
-        );
+        updateUIForRole();
+    }
+
+    private void updateUIForRole() {
+        String role = currentUser.getRole();
+        lblWelcome.setText("Xin chào, " + currentUser.getUsername() + "  [" + role + "]");
+
+        boolean isSeller = role.equals("SELLER");
+        boolean isAdmin = role.equals("ADMIN");
+
+        btnCreate.setVisible(isSeller || isAdmin);
+        btnSwitchRole.setVisible(!isAdmin);
+        btnSwitchRole.setText(isSeller ? "Chuyển sang Bidder" : "Chuyển sang Seller");
     }
 
     /**
@@ -196,6 +205,21 @@ public class MainController implements Initializable {
     /**
      * Xử lý sự kiện tạo phiên đấu giá mới (dành cho Seller).
      */
+    @FXML
+    private void handleSwitchRole() {
+        String currentRole = currentUser.getRole();
+        String newRole = currentRole.equals("SELLER") ? "BIDDER" : "SELLER";
+
+        boolean success = DatabaseController.updateUserRole(currentUser.getId(), newRole);
+        if (success) {
+            currentUser.setRole(newRole);
+            updateUIForRole();
+            lblStatus.setText("Đã chuyển sang vai trò: " + newRole);
+        } else {
+            lblStatus.setText("Chuyển vai trò thất bại!");
+        }
+    }
+
     @FXML
     private void handleCreate() {
         // TODO: mở màn hình tạo phiên đấu giá (Seller)
