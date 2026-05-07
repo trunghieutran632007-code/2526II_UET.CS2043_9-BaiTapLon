@@ -80,6 +80,11 @@ public class RegisterController {
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
+            try {
+                Login();
+            } catch (IOException e) {
+                showError("Lỗi: Không thể tải màn hình đăng nhập!");
+            }
             // TODO: tự động chuyển về màn login sau 2 giây
         } else {
             showError("Đăng ký thất bại, vui lòng thử lại!");
@@ -89,12 +94,11 @@ public class RegisterController {
     /**
      * Chuyển hướng về màn hình đăng nhập khi người dùng nhấn vào liên kết đăng nhập.
      *
-     * @param event sự kiện chuột khi nhấn vào liên kết
      * @throws IOException nếu không thể tải file FXML đăng nhập
      */
-    public void Login(MouseEvent event) throws IOException {
+    public void Login() throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.show();
     }

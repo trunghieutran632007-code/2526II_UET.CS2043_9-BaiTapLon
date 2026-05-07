@@ -16,6 +16,11 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblWelcome" text="Xin chào, ..."
                    style="-fx-text-fill: white; -fx-font-size: 13px;"/>
+            <Button fx:id="btnSwitchRole" text="Chuyển sang Seller"
+                    onAction="#handleSwitchRole"
+                    style="-fx-background-color: #f39c12; -fx-text-fill: white;
+                           -fx-font-size: 12px; -fx-cursor: hand;
+                           -fx-background-radius: 4;"/>
             <Button text="Đăng xuất" onAction="#handleLogout"
                     style="-fx-background-color: #c0392b; -fx-text-fill: white;
                            -fx-font-size: 12px; -fx-cursor: hand;

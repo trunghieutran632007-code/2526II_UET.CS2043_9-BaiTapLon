@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * </p>
  */
 public abstract class Entity {
-    private String id;
+    private String id = "0";
     private LocalDateTime createdAt;
 
     /**
