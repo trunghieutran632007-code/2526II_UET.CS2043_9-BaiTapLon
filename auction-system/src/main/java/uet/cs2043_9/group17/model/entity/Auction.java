@@ -39,7 +39,7 @@ public class Auction implements Subject {
     /**
             * Khởi tạo một phiên đấu giá mới.
      *
-             * @param auctionId    Mã định danh duy nhất của phiên đấu giá.
+            * @param auctionId    Mã định danh duy nhất của phiên đấu giá.
             * @param startPrice   Giá khởi điểm.
             * @param reservePrice Giá sàn ẩn (mức giá tối thiểu để người bán đồng ý bán).
             * @param startTime    Thời gian bắt đầu phiên đấu giá.
