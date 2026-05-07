@@ -3,6 +3,7 @@ module uet.cs2043_9.group17 {
     requires javafx.fxml;
     requires java.desktop;
     requires java.sql;
+    requires jbcrypt;
     opens uet.cs2043_9.group17 to javafx.fxml;
     exports uet.cs2043_9.group17.controller_DEMO;
     opens uet.cs2043_9.group17.controller_DEMO to javafx.fxml;
