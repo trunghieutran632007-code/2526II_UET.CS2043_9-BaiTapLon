@@ -228,13 +228,29 @@ public class MainController implements Initializable {
 
     /**
      * Xử lý sự kiện khi người dùng nhấn nút "Xem" trên một hàng đấu giá.
+     * <p>
+     * Tải màn hình chi tiết ({@code auction-detail.fxml}), truyền mã phiên
+     * và người dùng hiện tại sang {@link AuctionDetailController}, sau đó
+     * chuyển scene của cửa sổ hiện tại.
+     * </p>
      *
      * @param row hàng dữ liệu {@link AuctionRow} của phiên đấu giá được chọn
      */
     private void handleViewAuction(AuctionRow row) {
-        // TODO: mở màn hình chi tiết / đặt giá
-        lblStatus.setText("Đang xem: [" + row.auctionId() + "] " + row.itemName()
-                + "  —  Giá hiện tại: " + String.format("%,.0f VNĐ", row.currentPrice()));
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/auction-detail.fxml"));
+            Parent root = loader.load();
+
+            AuctionDetailController detailCtrl = loader.getController();
+            detailCtrl.setCurrentUser(currentUser);
+            detailCtrl.setAuctionId(row.auctionId());
+
+            Stage stage = (Stage) tableAuctions.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.setTitle("Auction System - Chi tiết phiên " + row.auctionId());
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
+        }
     }
 
     /**
