@@ -297,5 +297,6 @@ public class Auction implements Subject {
      *
      * @param status trạng thái mới
      */
+    // aloo 123.
     public void setStatus(AuctionStatus status) { this.status = status; }
 }
