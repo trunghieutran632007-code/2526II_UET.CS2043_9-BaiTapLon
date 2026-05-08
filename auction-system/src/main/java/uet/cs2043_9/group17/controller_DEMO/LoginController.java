@@ -43,6 +43,8 @@ public class LoginController {
     public void Register(MouseEvent event) throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        stage.setTitle("Auction System - Đăng ký");
+        stage.setResizable(false);      // register là dialog: không cho resize
 
         if (stage.isFullScreen() || stage.isMaximized()) {
             // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
@@ -111,6 +113,7 @@ public class LoginController {
 
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setTitle("Auction System - Trang chủ");
+        stage.setResizable(true);       // main là màn hình chính: cho phép resize/maximize/full-screen
 
         if (stage.isFullScreen() || stage.isMaximized()) {
             // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)

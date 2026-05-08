@@ -390,6 +390,7 @@ public class AuctionDetailController implements Initializable {
 
         Stage stage = (Stage) lblAuctionId.getScene().getWindow();
         stage.setTitle("Auction System - Trang chủ");
+        stage.setResizable(true);       // main là màn hình chính: cho phép resize/maximize/full-screen
 
         if (stage.isFullScreen() || stage.isMaximized()) {
             // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)

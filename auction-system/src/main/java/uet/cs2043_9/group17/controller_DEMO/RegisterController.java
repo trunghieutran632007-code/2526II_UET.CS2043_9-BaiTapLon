@@ -99,8 +99,17 @@ public class RegisterController {
     public void Login() throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
         stage = (Stage) txtUsername.getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.show();
+        stage.setTitle("Auction System - Đăng nhập");
+        stage.setResizable(false);      // login là dialog: không cho resize
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 
     /**

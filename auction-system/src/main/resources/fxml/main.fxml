@@ -5,7 +5,8 @@
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="uet.cs2043_9.group17.controller_DEMO.MainController"
-            prefWidth="960" prefHeight="620">
+            prefWidth="1000" prefHeight="640"
+            minWidth="900" minHeight="600">
 
     <!-- ===== HEADER ===== -->
     <top>
