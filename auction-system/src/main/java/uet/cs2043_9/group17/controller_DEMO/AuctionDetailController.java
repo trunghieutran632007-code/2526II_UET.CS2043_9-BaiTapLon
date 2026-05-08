@@ -391,8 +391,11 @@ public class AuctionDetailController implements Initializable {
         Stage stage = (Stage) lblAuctionId.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
-        stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
-        stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        // Giữ nguyên full-screen / maximized; chỉ snap về prefSize khi cửa sổ đang ở chế độ thường
+        if (!stage.isFullScreen() && !stage.isMaximized()) {
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 
     /**
