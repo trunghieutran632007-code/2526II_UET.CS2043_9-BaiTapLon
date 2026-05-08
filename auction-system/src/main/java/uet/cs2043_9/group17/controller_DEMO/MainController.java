@@ -248,6 +248,8 @@ public class MainController implements Initializable {
             Stage stage = (Stage) tableAuctions.getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.setTitle("Auction System - Chi tiết phiên " + row.auctionId());
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
         } catch (IOException e) {
             lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
         }
@@ -264,7 +266,8 @@ public class MainController implements Initializable {
         Stage stage  = (Stage) tableAuctions.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Đăng nhập");
-        stage.show();
+        stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+        stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
     }
 
     /**

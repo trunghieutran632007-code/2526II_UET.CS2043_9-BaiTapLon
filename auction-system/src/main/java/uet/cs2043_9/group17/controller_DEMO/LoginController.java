@@ -44,7 +44,8 @@ public class LoginController {
         root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.setScene(new Scene(root));
-        stage.show();
+        stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+        stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
     }
 
     /**
@@ -105,6 +106,7 @@ public class LoginController {
         Stage stage = (Stage) txtUsername.getScene().getWindow();
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
-        stage.show();
+        stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+        stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
     }
 }
