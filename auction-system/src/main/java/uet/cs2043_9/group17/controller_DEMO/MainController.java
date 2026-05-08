@@ -246,10 +246,13 @@ public class MainController implements Initializable {
             detailCtrl.setAuctionId(row.auctionId());
 
             Stage stage = (Stage) tableAuctions.getScene().getWindow();
-            stage.setScene(new Scene(root));
             stage.setTitle("Auction System - Chi tiết phiên " + row.auctionId());
-            // Giữ nguyên full-screen / maximized; chỉ snap về prefSize khi cửa sổ đang ở chế độ thường
-            if (!stage.isFullScreen() && !stage.isMaximized()) {
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
                 stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
                 stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
             }
@@ -267,10 +270,13 @@ public class MainController implements Initializable {
     private void handleLogout() throws IOException {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
         Stage stage  = (Stage) tableAuctions.getScene().getWindow();
-        stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Đăng nhập");
-        // Giữ nguyên full-screen / maximized; chỉ snap về prefSize khi cửa sổ đang ở chế độ thường
-        if (!stage.isFullScreen() && !stage.isMaximized()) {
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
             stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
             stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
         }
