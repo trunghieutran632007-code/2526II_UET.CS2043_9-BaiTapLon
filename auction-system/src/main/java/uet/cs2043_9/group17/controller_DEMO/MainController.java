@@ -210,7 +210,7 @@ public class MainController implements Initializable {
         String currentRole = currentUser.getRole();
         String newRole = currentRole.equals("SELLER") ? "BIDDER" : "SELLER";
 
-        boolean success = DatabaseController.updateUserRole(currentUser.getId(), newRole);
+        boolean success = DatabaseController.getInstance().updateUserRole(currentUser.getId(), newRole);
         if (success) {
             currentUser.setRole(newRole);
             updateUIForRole();
@@ -228,13 +228,38 @@ public class MainController implements Initializable {
 
     /**
      * Xử lý sự kiện khi người dùng nhấn nút "Xem" trên một hàng đấu giá.
+     * <p>
+     * Tải màn hình chi tiết ({@code auction-detail.fxml}), truyền mã phiên
+     * và người dùng hiện tại sang {@link AuctionDetailController}, sau đó
+     * chuyển scene của cửa sổ hiện tại.
+     * </p>
      *
      * @param row hàng dữ liệu {@link AuctionRow} của phiên đấu giá được chọn
      */
     private void handleViewAuction(AuctionRow row) {
-        // TODO: mở màn hình chi tiết / đặt giá
-        lblStatus.setText("Đang xem: [" + row.auctionId() + "] " + row.itemName()
-                + "  —  Giá hiện tại: " + String.format("%,.0f VNĐ", row.currentPrice()));
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/auction-detail.fxml"));
+            Parent root = loader.load();
+
+            AuctionDetailController detailCtrl = loader.getController();
+            detailCtrl.setCurrentUser(currentUser);
+            detailCtrl.setAuctionId(row.auctionId());
+
+            Stage stage = (Stage) tableAuctions.getScene().getWindow();
+            stage.setTitle("Auction System - Chi tiết phiên " + row.auctionId());
+            stage.setResizable(true);       // detail là màn hình chính: cho phép resize/maximize/full-screen
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
+                stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+                stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+            }
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
+        }
     }
 
     /**
@@ -246,9 +271,16 @@ public class MainController implements Initializable {
     private void handleLogout() throws IOException {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
         Stage stage  = (Stage) tableAuctions.getScene().getWindow();
+
+        // Login là dialog cố định: thoát full-screen/maximized trước khi snap về prefSize
+        if (stage.isFullScreen())  stage.setFullScreen(false);
+        if (stage.isMaximized())   stage.setMaximized(false);
+
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Đăng nhập");
-        stage.show();
+        stage.setResizable(false);      // login là dialog: không cho resize
+        stage.sizeToScene();            // co/giãn cửa sổ khớp với prefSize của FXML mới
+        stage.centerOnScreen();         // căn giữa cửa sổ trên màn hình
     }
 
     /**

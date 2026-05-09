@@ -43,8 +43,17 @@ public class LoginController {
     public void Register(MouseEvent event) throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.show();
+        stage.setTitle("Auction System - Đăng ký");
+        stage.setResizable(false);      // register là dialog: không cho resize
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 
     /**
@@ -66,7 +75,7 @@ public class LoginController {
             return;
         }
 
-        User user = DatabaseController.validateLogin(username, password);
+        User user = DatabaseController.getInstance().validateLogin(username, password);
 
         if (user != null) {
             goToMainScreen(user);
@@ -103,8 +112,16 @@ public class LoginController {
         mainController.setCurrentUser(user);
 
         Stage stage = (Stage) txtUsername.getScene().getWindow();
-        stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
-        stage.show();
+        stage.setResizable(true);       // main là màn hình chính: cho phép resize/maximize/full-screen
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 }
