@@ -185,8 +185,14 @@ public class Auction implements Subject {
         BidTransaction newBid = new BidTransaction(b, amt, false, "VALID");
         this.bids.add(newBid);
 
+        // Anti-sniping: nếu bid xảy ra trong 30s cuối thì gia hạn thêm 30s
+        // để tránh người chơi "bắn tỉa" vào phút chót, các đối thủ không kịp phản ứng.
+        long secondsLeft = Duration.between(LocalDateTime.now(), this.endTime).getSeconds();
+        if (secondsLeft < 30) {
+            extendTime(30);
+        }
+
         // Thông báo sự thay đổi (giá mới, người dẫn đầu mới) cho tất cả người xem
-        notifyObservers();
         notifyObservers();
         return true;
     }
