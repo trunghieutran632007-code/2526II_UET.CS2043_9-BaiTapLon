@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.Duration;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -31,7 +32,22 @@ public class Auction implements Subject {
     private Bidder currentLeader;
     private List<BidTransaction> bids;
     private List<Observer> observers;
-    private ScheduledExecutorService scheduler;
+    /**
+     * Scheduler dùng chung cho TẤT CẢ các phiên đấu giá.
+     * <p>
+     * Pool 2 thread, mỗi thread là daemon → không chặn JVM shutdown khi app đóng.
+     * Dùng static để tránh việc mỗi Auction tự tạo 1 thread riêng (lãng phí
+     * tài nguyên khi có nhiều phiên cùng tồn tại).
+     * </p>
+     */
+    private static final ScheduledExecutorService SCHEDULER =
+            Executors.newScheduledThreadPool(2, r -> {
+                Thread t = new Thread(r, "auction-scheduler");
+                t.setDaemon(true);
+                return t;
+            });
+
+    private ScheduledFuture<?> startTask;
     private ScheduledFuture<?> closeTask;
     private Item item;
     private Seller seller;
@@ -58,6 +74,10 @@ public class Auction implements Subject {
 
         // Trạng thái mặc định ban đầu khi vừa tạo
         this.status = AuctionStatus.OPEN;
+
+        // Lên lịch tự động chuyển trạng thái phiên (OPEN → RUNNING → FINISHED/CANCELED)
+        scheduleStartTask();
+        scheduleCloseTask();
     }
     /**
      * Thêm một người quan sát (Observer) vào danh sách theo dõi phiên đấu giá.
@@ -88,16 +108,49 @@ public class Auction implements Subject {
     }
 
     /**
-     * Lên lịch tự động đóng phiên đấu giá khi đến thời gian kết thúc (endTime).
-     * Sử dụng ScheduledExecutorService để thực thi hàm close().
+     * Lên lịch tự động bắt đầu phiên đấu giá khi đến {@code startTime}.
+     * <p>
+     * Khi đến giờ, gọi {@link #start()} để chuyển trạng thái OPEN → RUNNING.
+     * Nếu {@code startTime} đã qua, bắt đầu ngay lập tức.
+     * </p>
      */
-    private void scheduleCloseTask(){
+    private void scheduleStartTask() {
+        long delayMillis = Duration.between(LocalDateTime.now(), startTime).toMillis();
+        if (delayMillis > 0) {
+            startTask = SCHEDULER.schedule(this::start, delayMillis, TimeUnit.MILLISECONDS);
+        } else {
+            start();    // startTime đã qua → bắt đầu ngay
+        }
+    }
+
+    /**
+     * Lên lịch tự động đóng phiên đấu giá khi đến {@code endTime}.
+     * <p>
+     * Sử dụng {@link #SCHEDULER} (daemon thread, không chặn JVM shutdown).
+     * Nếu {@code endTime} đã qua, đóng phiên ngay lập tức.
+     * </p>
+     */
+    private void scheduleCloseTask() {
         long delayMillis = Duration.between(LocalDateTime.now(), endTime).toMillis();
         if (delayMillis > 0) {
-            // Hẹn giờ sau khoảng delayMillis sẽ tự động chạy hàm close()
-            closeTask = scheduler.schedule(this::close, delayMillis, TimeUnit.MILLISECONDS);
+            closeTask = SCHEDULER.schedule(this::close, delayMillis, TimeUnit.MILLISECONDS);
         } else {
-            close();  // Nếu thời gian hiện tại đã vượt qua endTime thì đóng phiên luôn
+            close();    // endTime đã qua → đóng ngay
+        }
+    }
+
+    /**
+     * Chuyển trạng thái phiên đấu giá từ OPEN sang RUNNING.
+     * <p>
+     * Được gọi tự động bởi {@link #scheduleStartTask()} khi đến {@code startTime}.
+     * Phương thức {@code synchronized} để tránh race condition với
+     * {@link #placeBid(Bidder, double)} và {@link #close()}.
+     * </p>
+     */
+    public synchronized void start() {
+        if (this.status == AuctionStatus.OPEN) {
+            this.status = AuctionStatus.RUNNING;
+            notifyObservers();
         }
     }
 
@@ -139,20 +192,34 @@ public class Auction implements Subject {
     }
     /**
      * Đóng phiên đấu giá.
-     * Kiểm tra xem giá cuối cùng có đạt mức giá sàn (reservePrice) hay không để phân định thắng thua.
+     * <p>
+     * Được gọi tự động bởi {@link #scheduleCloseTask()} khi đến {@code endTime},
+     * hoặc thủ công bởi Admin/Seller. Kiểm tra giá cuối có đạt giá sàn ẩn
+     * ({@code reservePrice}) hay không để phân định thắng thua.
+     * </p>
+     * <p>
+     * Phương thức {@code synchronized} để tránh race condition với
+     * {@link #placeBid(Bidder, double)} (chạy ở thread khác có thể đặt giá
+     * cùng lúc scheduler đang đóng phiên).
+     * </p>
      */
-    public void close(){
-        if (this.status == AuctionStatus.RUNNING){
+    public synchronized void close() {
+        if (this.status == AuctionStatus.RUNNING) {
             // Nếu có người dẫn đầu và mức giá hiện tại >= giá sàn ẩn
-            if (this.currentPrice >= this.reservePrice && this.currentLeader != null){
+            if (this.currentPrice >= this.reservePrice && this.currentLeader != null) {
                 this.status = AuctionStatus.FINISHED;
-                System.out.println("dau gia thanh cong, nguoi thang la "+ this.currentLeader.getUsername());
-            }else{
+                System.out.println("dau gia thanh cong, nguoi thang la " + this.currentLeader.getUsername());
+            } else {
                 // Nếu không đạt giá sàn hoặc không ai đặt giá
                 this.status = AuctionStatus.CANCELED;
                 System.out.println("dau gia that bai do khong dat gia san an");
             }
-            notifyObservers(); // thông báo trajng thái kê thúc cho ngời xem
+            notifyObservers();
+        } else if (this.status == AuctionStatus.OPEN) {
+            // Hết giờ mà phiên còn chưa kịp bắt đầu → coi như hủy
+            this.status = AuctionStatus.CANCELED;
+            System.out.println("phien bi huy do het gio truoc khi bat dau");
+            notifyObservers();
         }
     }
     /**
@@ -160,9 +227,16 @@ public class Auction implements Subject {
      *
      * @param seconds Số giây muốn gia hạn thêm.
      */
-    public void extendTime(int seconds){
+    public synchronized void extendTime(int seconds) {
         this.endTime = this.endTime.plusSeconds(seconds);
-        System.out.println("da gia han them" + seconds+ "giay");
+        System.out.println("da gia han them " + seconds + " giay");
+
+        // Hủy task đóng cũ và lên lịch lại với endTime mới
+        if (closeTask != null) {
+            closeTask.cancel(false);
+        }
+        scheduleCloseTask();
+
         notifyObservers(); // Thông báo để giao diện người dùng cập nhật lại đồng hồ đếm ngược
     }
     /**
