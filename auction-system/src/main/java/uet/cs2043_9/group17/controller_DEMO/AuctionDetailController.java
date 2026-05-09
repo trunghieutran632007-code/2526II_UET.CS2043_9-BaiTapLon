@@ -3,6 +3,7 @@ package uet.cs2043_9.group17.controller_DEMO;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -15,8 +16,11 @@ import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
+import uet.cs2043_9.group17.model.entity.Bidder;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.observer.Observer;
 
 import java.io.IOException;
 import java.net.URL;
@@ -36,7 +40,7 @@ import java.util.ResourceBundle;
  * @author Nhóm 17 - CS2043
  * @version 1.0
  */
-public class AuctionDetailController implements Initializable {
+public class AuctionDetailController implements Initializable, Observer {
 
     // ===== HEADER =====
     @FXML private Label lblAuctionId;
@@ -83,6 +87,7 @@ public class AuctionDetailController implements Initializable {
 
     // ===== STATE =====
     private User currentUser;
+    private Auction auction;                 // tham chiếu đến phiên thực tế (Subject) khi đã wire vào DB
     private String auctionId;
     private double startPrice;
     private double currentPrice;
@@ -137,6 +142,69 @@ public class AuctionDetailController implements Initializable {
     public void setCurrentUser(User user) {
         this.currentUser = user;
         updateUIForRole();
+    }
+
+    /**
+     * Gắn controller vào một phiên đấu giá thực ({@link Auction}) theo mẫu Observer.
+     * <p>
+     * Sau khi gọi method này, mọi thay đổi trên Auction (đặt giá mới, gia hạn,
+     * đóng phiên) sẽ tự động được {@link Auction#notifyObservers()} đẩy vào
+     * {@link #update(Auction)} và UI cập nhật real-time.
+     * </p>
+     *
+     * @param auction phiên đấu giá đang xem; nếu khác null thì controller sẽ tự đăng ký Observer
+     */
+    public void setAuction(Auction auction) {
+        // Hủy đăng ký với phiên cũ (nếu có) để tránh memory leak khi đổi phiên
+        if (this.auction != null) {
+            this.auction.removeObserver(this);
+        }
+        this.auction = auction;
+        if (auction != null) {
+            auction.addObserver(this);
+            this.auctionId = auction.getAuctionId();
+            applyAuctionState(auction);
+            countdownTimer.playFromStart();
+        }
+    }
+
+    /**
+     * Callback Observer được gọi khi {@link Auction} phát thông báo thay đổi.
+     * <p>
+     * Vì {@link Auction#notifyObservers()} có thể được gọi từ scheduler thread
+     * hoặc thread đang xử lý bid, nên việc cập nhật UI bắt buộc phải được
+     * delegate về JavaFX Application Thread thông qua {@link Platform#runLater}.
+     * </p>
+     *
+     * @param a phiên đấu giá vừa thay đổi (chính là {@link #auction})
+     */
+    @Override
+    public void update(Auction a) {
+        Platform.runLater(() -> applyAuctionState(a));
+    }
+
+    /**
+     * Đồng bộ các label hiển thị trên UI từ trạng thái hiện tại của Auction.
+     * Chỉ cập nhật phần biến động (giá, người dẫn đầu, trạng thái, endTime);
+     * thông tin tĩnh (item, seller) đã được thiết lập ở {@link #loadAuctionDetail()}.
+     */
+    private void applyAuctionState(Auction a) {
+        this.currentPrice = a.getCurrentPrice();
+        this.status       = a.getStatus();
+        this.endTime      = a.getEndTime();
+
+        Bidder leader = a.getCurrentLeader();
+        lblCurrentPrice .setText(String.format("%,.0f VNĐ", currentPrice));
+        lblCurrentLeader.setText(leader != null ? leader.getUsername() : "Chưa có");
+        lblStatus       .setText(statusLabel(status));
+        applyStatusColor(status);
+        if (endTime != null) {
+            lblEndTime.setText("Kết thúc lúc: " + endTime.format(FMT));
+        }
+        lblMinNextBid.setText(String.format(
+                "Giá tối thiểu cho lượt kế tiếp: %,.0f VNĐ", currentPrice + bidStep));
+        txtBidAmount.setPromptText(String.format("≥ %,.0f", currentPrice + bidStep));
+        lblFooterStatus.setText("Cập nhật real-time từ phiên " + a.getAuctionId());
     }
 
     /**
@@ -379,6 +447,11 @@ public class AuctionDetailController implements Initializable {
     @FXML
     private void handleBack() throws IOException {
         if (countdownTimer != null) countdownTimer.stop();
+        // Hủy đăng ký Observer khỏi Auction để tránh giữ tham chiếu sau khi đổi scene
+        if (auction != null) {
+            auction.removeObserver(this);
+            auction = null;
+        }
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
         Parent root = loader.load();
