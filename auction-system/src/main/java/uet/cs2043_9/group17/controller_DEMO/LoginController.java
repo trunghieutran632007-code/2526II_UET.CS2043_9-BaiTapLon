@@ -75,7 +75,7 @@ public class LoginController {
             return;
         }
 
-        User user = DatabaseController.validateLogin(username, password);
+        User user = DatabaseController.getInstance().validateLogin(username, password);
 
         if (user != null) {
             goToMainScreen(user);

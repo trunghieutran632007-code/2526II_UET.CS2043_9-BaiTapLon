@@ -64,18 +64,18 @@ public class RegisterController {
             return;
         }
 
-        // FIX: dùng DatabaseController thay vì tạo connection riêng
-        if (DatabaseController.usernameExists(username)) {
+        DatabaseController db = DatabaseController.getInstance();
+
+        if (db.usernameExists(username)) {
             showError("Tên đăng nhập đã có người sử dụng!");
             return;
         }
-        if (DatabaseController.emailExists(email)) {
+        if (db.emailExists(email)) {
             showError("Email đã được sử dụng!");
             return;
         }
 
-        // FIX: đây là dòng bị thiếu trước đây — thực sự lưu user vào DB
-        boolean success = DatabaseController.insertUser(username, email, password, "BIDDER");
+        boolean success = db.insertUser(username, email, password, "BIDDER");
 
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");

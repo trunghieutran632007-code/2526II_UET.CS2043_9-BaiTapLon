@@ -210,7 +210,7 @@ public class MainController implements Initializable {
         String currentRole = currentUser.getRole();
         String newRole = currentRole.equals("SELLER") ? "BIDDER" : "SELLER";
 
-        boolean success = DatabaseController.updateUserRole(currentUser.getId(), newRole);
+        boolean success = DatabaseController.getInstance().updateUserRole(currentUser.getId(), newRole);
         if (success) {
             currentUser.setRole(newRole);
             updateUIForRole();
