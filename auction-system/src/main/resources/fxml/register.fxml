@@ -8,7 +8,12 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" prefHeight="679.0" prefWidth="561.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller_DEMO.RegisterController">
+<VBox alignment="CENTER"
+      prefWidth="480" prefHeight="600"
+      minWidth="480" minHeight="600"
+      spacing="14"
+      xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="uet.cs2043_9.group17.controller_DEMO.RegisterController">
 
     <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
 
@@ -19,14 +24,14 @@
     <!-- Khoảng cách -->
     <Region prefHeight="10" />
     <!-- tên thật của người dùng -->
-   <Label prefHeight="17.0" prefWidth="577.0" text="Họ và tên" />
+    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Họ và tên" />
    <TextField fx:id="txtUserRealName" promptText="Họ và tên" />
 
     <!-- Username -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Tên đăng nhập" />
     <TextField fx:id="txtUsername" maxWidth="Infinity" promptText="Nhập username..." />
     <!-- Email -->
-   <Label alignment="CENTER_LEFT" maxWidth="Infinity" prefHeight="17.0" prefWidth="503.0" text="Email" />
+    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Email" />
    <TextField fx:id="txtEmail" maxWidth="Infinity" promptText="Email" />
 
     <!-- Password -->

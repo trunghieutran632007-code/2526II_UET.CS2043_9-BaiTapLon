@@ -8,6 +8,7 @@
 <VBox alignment="CENTER"
       spacing="14"
       prefWidth="380" prefHeight="420"
+      minWidth="380" minHeight="420"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="uet.cs2043_9.group17.controller_DEMO.LoginController">
 
