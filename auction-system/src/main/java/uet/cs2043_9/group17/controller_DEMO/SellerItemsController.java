@@ -62,6 +62,16 @@ public class SellerItemsController implements Initializable {
      */
     private static final List<Item> ITEM_STORE = new ArrayList<>();
 
+    /**
+     * Cho phép các controller khác (ví dụ {@link AuctionFormController}) đọc
+     * danh sách vật phẩm hiện có để chọn khi tạo phiên đấu giá.
+     *
+     * @return danh sách vật phẩm trong kho (tham chiếu trực tiếp, không clone)
+     */
+    public static List<Item> getItemStore() {
+        return ITEM_STORE;
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupTable();

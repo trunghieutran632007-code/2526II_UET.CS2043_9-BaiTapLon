@@ -9,6 +9,7 @@ import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.model.entity.User;
 import javafx.stage.Stage;
@@ -172,6 +173,20 @@ public class MainController implements Initializable {
                         30_000_000, 30_000_000, AuctionStatus.OPEN,
                         LocalDateTime.now().plusDays(3))
         );
+
+        // Bổ sung các phiên đấu giá vừa do Seller tạo ra (in-memory store)
+        for (Auction a : AuctionFormController.getAuctionStore()) {
+            String shortId = a.getAuctionId() == null || a.getAuctionId().length() <= 8
+                    ? a.getAuctionId()
+                    : "AUC-" + a.getAuctionId().substring(0, 6).toUpperCase();
+            String itemName = a.getItem() == null ? "(chưa gán vật phẩm)" : a.getItem().getName();
+            allRows.add(new AuctionRow(
+                    shortId, itemName,
+                    a.getStartPrice(), a.getCurrentPrice(),
+                    a.getStatus(), a.getEndTime()
+            ));
+        }
+
         lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
     }
 
@@ -222,10 +237,38 @@ public class MainController implements Initializable {
         }
     }
 
+    /**
+     * Mở form tạo phiên đấu giá mới (dành cho Seller).
+     * <p>
+     * Tải {@code auction-form.fxml}, truyền {@link User} hiện tại sang
+     * {@link AuctionFormController}, đăng ký callback để cập nhật bảng
+     * sau khi tạo xong, rồi chuyển scene của cửa sổ hiện tại.
+     * </p>
+     */
     @FXML
     private void handleCreate() {
-        // TODO: mở màn hình tạo phiên đấu giá (Seller)
-        lblStatus.setText("Chức năng tạo phiên đấu giá đang phát triển...");
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/auction-form.fxml"));
+            Parent root = loader.load();
+
+            AuctionFormController formCtrl = loader.getController();
+            formCtrl.setCurrentUser(currentUser);
+            formCtrl.setOnSave(a -> lblStatus.setText("Đã tạo phiên đấu giá: " + a.getAuctionId()));
+
+            Stage stage = (Stage) tableAuctions.getScene().getWindow();
+            stage.setTitle("Auction System - Tạo phiên đấu giá");
+            stage.setResizable(true);
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
+                stage.sizeToScene();
+                stage.centerOnScreen();
+            }
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được form tạo phiên: " + e.getMessage());
+        }
     }
 
     /**

@@ -27,9 +27,9 @@
 | 10 | MVC + DAO | 0.5 | ◐ Một phần | Client MVC OK; không có server, không có DAO layer |
 | 11 | Maven + clean code | 0.5 | ✓ Đủ | Có Maven + Vietnamese javadoc; package `controller_DEMO` sai convention (chữ HOA + underscore) |
 | 12 | Unit Test (JUnit) | 0.5 | ✗ Thiếu | Không có `src/test/java`, dù `pom.xml` có JUnit 5 |
-| 13 | CI/CD (GitHub Actions) | 0.5 | ✗ Thiếu | Không có `.github/workflows/` |
+| 13 | CI/CD (GitHub Actions) | 0.5 | ✓ Đủ | `.github/workflows/ci.yml` chạy `mvn compile/test-compile/test/package` trên JDK 25 Temurin mỗi lần push hoặc PR |
 
-**Bắt buộc: ước tính ≈ 6.7 / 8.5**
+**Bắt buộc: ước tính ≈ 7.2 / 8.5**
 
 ---
 
@@ -45,7 +45,7 @@
 
 **Nâng cao: ước tính ≈ 1.4 / 1.5**
 
-### Tổng điểm tạm tính: **~8.1 / 10**
+### Tổng điểm tạm tính: **~8.6 / 10**
 
 ---
 
@@ -60,7 +60,7 @@ Nếu muốn tăng điểm hiệu quả, ưu tiên theo thứ tự sau:
 - ✓ **ĐÃ LÀM** — UI Seller quản lý vật phẩm: `seller-items.fxml` + `item-form.fxml` + `SellerItemsController` + `ItemFormController` (dùng Factory) → #3, #4
 - ✓ **ĐÃ LÀM** — LineChart real-time trong `auction-detail.fxml` + `setupBidChart`/`addBidPointToChart`/`rebuildChartFromBids` trong `AuctionDetailController` → #16
 - Thêm vài file JUnit test cho `Auction.placeBid` (case hợp lệ / giá thấp / phiên đóng) (~1-2h) → #12
-- GitHub Actions workflow chạy `mvn test` (~30 phút) → #13
+- ✓ **ĐÃ LÀM** — GitHub Actions workflow chạy `mvn test` (`.github/workflows/ci.yml`) → #13
 - Rename `controller_DEMO` → `controller` (~5 phút) → cải thiện #11
 
 ---
@@ -82,4 +82,4 @@ Nhóm cần thống nhất một trong ba hướng:
 
 ---
 
-*Báo cáo được tạo tự động từ kết quả khảo sát code — Cập nhật lần cuối: 11/05/2026 (bổ sung LineChart real-time #16)*
+*Báo cáo được tạo tự động từ kết quả khảo sát code — Cập nhật lần cuối: 11/05/2026 (bổ sung GitHub Actions CI #13)*
