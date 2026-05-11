@@ -12,12 +12,16 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
+import uet.cs2043_9.group17.model.entity.BidTransaction;
 import uet.cs2043_9.group17.model.entity.Bidder;
 import uet.cs2043_9.group17.model.entity.User;
 import uet.cs2043_9.group17.observer.Observer;
@@ -26,6 +30,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.ResourceBundle;
 
 /**
@@ -60,6 +65,12 @@ public class AuctionDetailController implements Initializable, Observer {
     @FXML private TableColumn<BidRow, String> colTime;
     @FXML private TableColumn<BidRow, String> colType;
     @FXML private TableColumn<BidRow, String> colStatus;
+
+    // ===== BIỂU ĐỒ GIÁ REAL-TIME =====
+    @FXML private LineChart<Number, Number> bidChart;
+    @FXML private NumberAxis bidChartXAxis;
+    @FXML private NumberAxis bidChartYAxis;
+    private XYChart.Series<Number, Number> bidSeries;
 
     // ===== PANEL GIÁ + ĐẾM NGƯỢC =====
     @FXML private Label lblStatus;
@@ -113,6 +124,7 @@ public class AuctionDetailController implements Initializable, Observer {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupBidTable();
+        setupBidChart();
         setupCountdown();
     }
 
@@ -204,6 +216,7 @@ public class AuctionDetailController implements Initializable, Observer {
         lblMinNextBid.setText(String.format(
                 "Giá tối thiểu cho lượt kế tiếp: %,.0f VNĐ", currentPrice + bidStep));
         txtBidAmount.setPromptText(String.format("≥ %,.0f", currentPrice + bidStep));
+        rebuildChartFromBids(a.getBids());
         lblFooterStatus.setText("Cập nhật real-time từ phiên " + a.getAuctionId());
     }
 
@@ -224,6 +237,47 @@ public class AuctionDetailController implements Initializable, Observer {
 
         // Seller (chủ phiên) hoặc Admin được phép đóng phiên
         btnCloseAuction.setVisible(isSeller || isAdmin);
+    }
+
+    /**
+     * Khởi tạo series rỗng cho LineChart để các method khác chỉ cần append/clear data.
+     * <p>
+     * Mỗi điểm trên biểu đồ là {@code (lượt đặt giá #, giá triệu VNĐ)}; series được
+     * tái sử dụng xuyên suốt vòng đời controller, không tạo lại để tránh flicker.
+     * </p>
+     */
+    private void setupBidChart() {
+        bidSeries = new XYChart.Series<>();
+        bidSeries.setName("Giá đặt");
+        bidChart.getData().add(bidSeries);
+    }
+
+    /**
+     * Thêm một điểm vào biểu đồ tương ứng với lượt đặt giá vừa diễn ra.
+     *
+     * @param amountVnd số tiền của lượt đặt giá (VNĐ); sẽ được chia 1.000.000
+     *                  để hiển thị theo đơn vị triệu VNĐ cho dễ đọc.
+     */
+    private void addBidPointToChart(double amountVnd) {
+        int nextIdx = bidSeries.getData().size() + 1;
+        bidSeries.getData().add(new XYChart.Data<>(nextIdx, amountVnd / 1_000_000.0));
+    }
+
+    /**
+     * Dựng lại toàn bộ biểu đồ từ danh sách bid hiện tại của {@link Auction}.
+     * <p>
+     * Gọi mỗi khi nhận tín hiệu Observer để đảm bảo biểu đồ luôn khớp với
+     * {@link Auction#getBids()} kể cả khi có nhiều bid về gần như đồng thời
+     * mà UI chưa kịp xử lý từng cái một.
+     * </p>
+     */
+    private void rebuildChartFromBids(List<BidTransaction> bids) {
+        bidSeries.getData().clear();
+        if (bids == null) return;
+        for (int i = 0; i < bids.size(); i++) {
+            bidSeries.getData().add(
+                    new XYChart.Data<>(i + 1, bids.get(i).getAmount() / 1_000_000.0));
+        }
     }
 
     /**
@@ -320,6 +374,12 @@ public class AuctionDetailController implements Initializable, Observer {
                         "Thủ công", "OUTBID")
         );
 
+        // Vẽ biểu đồ từ cũ → mới để đường giá đi lên theo trục x
+        bidSeries.getData().clear();
+        for (int i = bidRows.size() - 1; i >= 0; i--) {
+            addBidPointToChart(bidRows.get(i).amount());
+        }
+
         countdownTimer.playFromStart();
         lblFooterStatus.setText("Đã tải dữ liệu phiên " + auctionId);
     }
@@ -369,6 +429,7 @@ public class AuctionDetailController implements Initializable, Observer {
         bidRows.add(0, new BidRow(
                 currentUser != null ? currentUser.getUsername() : "bạn",
                 amt, LocalDateTime.now(), "Thủ công", "VALID"));
+        addBidPointToChart(amt);
 
         txtBidAmount.clear();
         lblFooterStatus.setText(String.format("Đã đặt giá %,.0f VNĐ", amt));
