@@ -41,11 +41,11 @@
 |----|----------|------|--------|---------|
 | 14 | Auto-Bidding | 0.5 | ◐ Một phần | `AutoBidConfig` có Comparable theo thời điểm; UI có checkbox; engine tự đặt giá khi bị outbid CHƯA có |
 | 15 | Anti-sniping | 0.5 | ✓ Đủ | `placeBid()` trigger `extendTime(30)` khi còn <30s; scheduler tự reschedule task đóng phiên |
-| 16 | Line chart realtime | 0.5 | ✗ Thiếu | Không import `javafx.scene.chart.LineChart` |
+| 16 | Line chart realtime | 0.5 | ✓ Đủ | `auction-detail.fxml` đã có `LineChart` (x=lượt đặt #, y=triệu VNĐ); controller wire `rebuildChartFromBids(a.getBids())` trong `applyAuctionState` → tự vẽ lại mỗi khi `Auction.notifyObservers()` |
 
-**Nâng cao: ước tính ≈ 0.9 / 1.5**
+**Nâng cao: ước tính ≈ 1.4 / 1.5**
 
-### Tổng điểm tạm tính: **~7.6 / 10**
+### Tổng điểm tạm tính: **~8.1 / 10**
 
 ---
 
@@ -58,7 +58,7 @@ Nếu muốn tăng điểm hiệu quả, ưu tiên theo thứ tự sau:
 - ✓ **ĐÃ LÀM** — Cho `AuctionDetailController` implements Observer + đăng ký vào Auction đang xem (~30 phút) → realtime UI #8
 - ✓ **ĐÃ LÀM** — Trigger anti-sniping trong `placeBid()`: nếu `endTime - now < 30s` thì `extendTime(30)` (~10 phút) → #15
 - ✓ **ĐÃ LÀM** — UI Seller quản lý vật phẩm: `seller-items.fxml` + `item-form.fxml` + `SellerItemsController` + `ItemFormController` (dùng Factory) → #3, #4
-- Thêm LineChart vào `auction-detail.fxml` + cập nhật khi có bid mới (~1h) → #16
+- ✓ **ĐÃ LÀM** — LineChart real-time trong `auction-detail.fxml` + `setupBidChart`/`addBidPointToChart`/`rebuildChartFromBids` trong `AuctionDetailController` → #16
 - Thêm vài file JUnit test cho `Auction.placeBid` (case hợp lệ / giá thấp / phiên đóng) (~1-2h) → #12
 - GitHub Actions workflow chạy `mvn test` (~30 phút) → #13
 - Rename `controller_DEMO` → `controller` (~5 phút) → cải thiện #11
@@ -82,4 +82,4 @@ Nhóm cần thống nhất một trong ba hướng:
 
 ---
 
-*Báo cáo được tạo tự động từ kết quả khảo sát code — Cập nhật lần cuối: 11/05/2026*
+*Báo cáo được tạo tự động từ kết quả khảo sát code — Cập nhật lần cuối: 11/05/2026 (bổ sung LineChart real-time #16)*
