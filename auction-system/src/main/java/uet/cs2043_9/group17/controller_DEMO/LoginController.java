@@ -1,8 +1,10 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
 package uet.cs2043_9.group17.controller_DEMO;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -10,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import uet.cs2043_9.group17.model.entity.User;
 
@@ -123,6 +126,18 @@ public class LoginController {
             stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
             stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
         }
-        
+
+        // Màn hình chính có bảng nhiều cột — phóng to cho mọi role.
+        // Trên macOS, setMaximized() gọi ngay sau setResizable()/setScene() bị Cocoa bỏ qua,
+        // nên defer qua Platform.runLater và set bounds thủ công theo Screen.getVisualBounds()
+        // làm fallback (cũng hoạt động đúng trên Windows/Linux).
+        Platform.runLater(() -> {
+            Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+            stage.setX(bounds.getMinX());
+            stage.setY(bounds.getMinY());
+            stage.setWidth(bounds.getWidth());
+            stage.setHeight(bounds.getHeight());
+            stage.setMaximized(true);
+        });
     }
 }
