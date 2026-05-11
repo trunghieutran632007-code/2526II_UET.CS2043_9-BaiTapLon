@@ -123,5 +123,10 @@ public class LoginController {
             stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
             stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
         }
+
+        // Seller có nhiều thao tác (quản lý vật phẩm, tạo phiên đấu giá) nên phóng to cửa sổ.
+        if ("SELLER".equals(user.getRole())) {
+            stage.setMaximized(true);
+        }
     }
 }

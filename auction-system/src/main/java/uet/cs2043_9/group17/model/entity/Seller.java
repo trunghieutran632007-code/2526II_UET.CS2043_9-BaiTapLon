@@ -82,18 +82,6 @@ public class Seller extends User {
     }
 
     /**
-     * Trả về vai trò của tài khoản này.
-     * <p>
-     * Ghi đè {@link User#getRole()} để luôn trả về "Seller" cố định.
-     * </p>
-     *
-     * @return chuỗi {@code "Seller"}
-     */
-    public String getRole() {
-        return "Seller";
-    }
-
-    /**
      * Tạo một phiên đấu giá mới cho vật phẩm của Seller.
      * <p>
      * Phương thức kiểm tra rất nhiều ràng buộc đầu vào để đảm bảo
