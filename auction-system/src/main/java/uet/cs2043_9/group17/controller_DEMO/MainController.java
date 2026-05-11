@@ -37,6 +37,7 @@ public class MainController implements Initializable {
     @FXML private ComboBox<String> cmbStatus;
     @FXML private Button btnCreate;
     @FXML private Button btnSwitchRole;
+    @FXML private Button btnMyItems;
 
     @FXML private TableView<AuctionRow> tableAuctions;
     @FXML private TableColumn<AuctionRow, String> colId;
@@ -89,6 +90,7 @@ public class MainController implements Initializable {
         boolean isAdmin = role.equals("ADMIN");
 
         btnCreate.setVisible(isSeller || isAdmin);
+        btnMyItems.setVisible(isSeller);
         btnSwitchRole.setVisible(!isAdmin);
         btnSwitchRole.setText(isSeller ? "Chuyển sang Bidder" : "Chuyển sang Seller");
     }
@@ -224,6 +226,38 @@ public class MainController implements Initializable {
     private void handleCreate() {
         // TODO: mở màn hình tạo phiên đấu giá (Seller)
         lblStatus.setText("Chức năng tạo phiên đấu giá đang phát triển...");
+    }
+
+    /**
+     * Mở màn hình quản lý vật phẩm của Seller (Thêm/Sửa/Xoá).
+     * <p>
+     * Tải {@code seller-items.fxml}, truyền {@link User} hiện tại sang
+     * {@link SellerItemsController}, sau đó chuyển scene của cửa sổ hiện tại.
+     * </p>
+     */
+    @FXML
+    private void handleMyItems() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/seller-items.fxml"));
+            Parent root = loader.load();
+
+            SellerItemsController ctrl = loader.getController();
+            ctrl.setCurrentUser(currentUser);
+
+            Stage stage = (Stage) tableAuctions.getScene().getWindow();
+            stage.setTitle("Auction System - Vật phẩm của tôi");
+            stage.setResizable(true);
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
+                stage.sizeToScene();
+                stage.centerOnScreen();
+            }
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được màn hình vật phẩm: " + e.getMessage());
+        }
     }
 
     /**

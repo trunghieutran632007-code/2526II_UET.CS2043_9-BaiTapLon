@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.chart.*?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.geometry.Insets?>
 
@@ -101,6 +102,29 @@
                                    style="-fx-text-fill: #aaa;"/>
                         </placeholder>
                     </TableView>
+                </VBox>
+
+                <!-- Khối: Biểu đồ giá real-time theo từng lượt đặt -->
+                <VBox spacing="8"
+                      style="-fx-background-color: white; -fx-padding: 16;
+                             -fx-background-radius: 6; -fx-border-color: #ddd;
+                             -fx-border-radius: 6;">
+                    <Label text="Biểu đồ giá theo lượt đặt"
+                           style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                    <LineChart fx:id="bidChart" prefHeight="260"
+                               legendVisible="false" animated="false" createSymbols="true">
+                        <xAxis>
+                            <NumberAxis fx:id="bidChartXAxis"
+                                        label="Lượt đặt giá #"
+                                        forceZeroInRange="false"
+                                        minorTickVisible="false"/>
+                        </xAxis>
+                        <yAxis>
+                            <NumberAxis fx:id="bidChartYAxis"
+                                        label="Giá (triệu VNĐ)"
+                                        forceZeroInRange="false"/>
+                        </yAxis>
+                    </LineChart>
                 </VBox>
 
             </VBox>
