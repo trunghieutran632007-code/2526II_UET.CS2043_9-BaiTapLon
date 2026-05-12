@@ -23,6 +23,12 @@
                     style="-fx-background-color: #16a085; -fx-text-fill: white;
                            -fx-font-size: 12px; -fx-cursor: hand;
                            -fx-background-radius: 4;"/>
+            <Button fx:id="btnAdminDashboard" text="Trang quản trị"
+                    onAction="#handleOpenAdmin"
+                    visible="false"
+                    style="-fx-background-color: #8e44ad; -fx-text-fill: white;
+                           -fx-font-size: 12px; -fx-cursor: hand;
+                           -fx-background-radius: 4;"/>
             <Button fx:id="btnSwitchRole" text="Chuyển sang Seller"
                     onAction="#handleSwitchRole"
                     style="-fx-background-color: #f39c12; -fx-text-fill: white;
