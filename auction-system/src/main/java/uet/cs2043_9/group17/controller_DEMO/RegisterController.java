@@ -1,6 +1,7 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/RegisterController.java
 package uet.cs2043_9.group17.controller_DEMO;
 
+import javafx.animation.PauseTransition;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -12,8 +13,10 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.IOException;
+
 
 /**
  * Lớp điều khiển giao diện đăng ký tài khoản.
@@ -80,12 +83,17 @@ public class RegisterController {
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
-            try {
-                Login();
-            } catch (IOException e) {
-                showError("Lỗi: Không thể tải màn hình đăng nhập!");
-            }
-            // TODO: tự động chuyển về màn login sau 2 giây
+
+            // Dùng PauseTransition để tránh block EDT
+            PauseTransition pause = new PauseTransition(Duration.seconds(2));
+            pause.setOnFinished(event -> {
+                try {
+                    Login();
+                } catch (IOException e) {
+                    showError("Lỗi: Không thể tải màn hình đăng nhập!");
+                }
+            });
+            pause.play();
         } else {
             showError("Đăng ký thất bại, vui lòng thử lại!");
         }
