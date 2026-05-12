@@ -8,6 +8,7 @@ import uet.cs2043_9.group17.model.entity.User;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -201,6 +202,43 @@ public class DatabaseController {
             LOGGER.log(Level.SEVERE, "Error updating role for user: " + uid, e);
         }
         return false;
+    }
+
+    /**
+     * Lấy toàn bộ danh sách người dùng trong hệ thống.
+     * <p>
+     * Dùng cho màn hình quản trị viên: hiển thị danh sách user, phục vụ
+     * thao tác đình chỉ tài khoản, đổi vai trò, v.v.
+     * </p>
+     *
+     * @return danh sách {@link User} (rỗng nếu lỗi DB hoặc không có user nào)
+     */
+    public List<User> getAllUsers() {
+        List<User> result = new ArrayList<>();
+        String sql = "SELECT * FROM users ORDER BY createdAt DESC";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+
+            while (rs.next()) {
+                String id           = rs.getString("uid");
+                String username     = rs.getString("username");
+                String email        = rs.getString("email");
+                String passwordHash = rs.getString("password");
+                String role         = rs.getString("role");
+                LocalDateTime createdAt = rs.getTimestamp("createdAt").toLocalDateTime();
+
+                User u = switch (role) {
+                    case "SELLER" -> new Seller(id, createdAt, username, email, passwordHash, role, new ArrayList<>(), 0.0);
+                    case "ADMIN"  -> new Admin(id, createdAt, username, email, passwordHash, role, "STANDARD");
+                    default       -> new Bidder(id, createdAt, username, email, passwordHash, role);
+                };
+                result.add(u);
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error loading all users", e);
+        }
+        return result;
     }
 
     /**

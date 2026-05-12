@@ -39,6 +39,7 @@ public class MainController implements Initializable {
     @FXML private Button btnCreate;
     @FXML private Button btnSwitchRole;
     @FXML private Button btnMyItems;
+    @FXML private Button btnAdminDashboard;
 
     @FXML private TableView<AuctionRow> tableAuctions;
     @FXML private TableColumn<AuctionRow, String> colId;
@@ -92,6 +93,7 @@ public class MainController implements Initializable {
 
         btnCreate.setVisible(isSeller || isAdmin);
         btnMyItems.setVisible(isSeller);
+        btnAdminDashboard.setVisible(isAdmin);
         btnSwitchRole.setVisible(!isAdmin);
         btnSwitchRole.setText(isSeller ? "Chuyển sang Bidder" : "Chuyển sang Seller");
     }
@@ -336,6 +338,38 @@ public class MainController implements Initializable {
             }
         } catch (IOException e) {
             lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Mở trang quản trị viên (chỉ hiện cho tài khoản có role ADMIN).
+     * <p>
+     * Tải {@code admin-dashboard.fxml}, truyền {@link User} hiện tại sang
+     * {@link AdminController}, sau đó chuyển scene của cửa sổ hiện tại.
+     * </p>
+     */
+    @FXML
+    private void handleOpenAdmin() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/admin-dashboard.fxml"));
+            Parent root = loader.load();
+
+            AdminController adminCtrl = loader.getController();
+            adminCtrl.setCurrentUser(currentUser);
+
+            Stage stage = (Stage) tableAuctions.getScene().getWindow();
+            stage.setTitle("Auction System - Trang quản trị");
+            stage.setResizable(true);
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
+                stage.sizeToScene();
+                stage.centerOnScreen();
+            }
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được trang quản trị: " + e.getMessage());
         }
     }
 

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="uet.cs2043_9.group17.controller_DEMO.AdminController"
+            prefWidth="1100" prefHeight="680"
+            minWidth="980" minHeight="620">
+
+    <!-- ===== HEADER ===== -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16"
+              style="-fx-background-color: #8e44ad; -fx-padding: 12 24;">
+            <Button text="← Quay lại" onAction="#handleBack"
+                    style="-fx-background-color: transparent; -fx-text-fill: white;
+                           -fx-font-size: 13px; -fx-cursor: hand;
+                           -fx-border-color: white; -fx-border-radius: 4;"/>
+            <Label text="Trang quản trị viên"
+                   style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblWelcome" text="Xin chào, admin"
+                   style="-fx-text-fill: white; -fx-font-size: 13px;"/>
+            <Button text="Đăng xuất" onAction="#handleLogout"
+                    style="-fx-background-color: #c0392b; -fx-text-fill: white;
+                           -fx-font-size: 12px; -fx-cursor: hand;
+                           -fx-background-radius: 4;"/>
+        </HBox>
+    </top>
+
+    <!-- ===== TAB PANE ===== -->
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE" style="-fx-background-color: white;">
+
+            <!-- ===== TAB 1: NGƯỜI DÙNG ===== -->
+            <Tab text="Quản lý người dùng">
+                <VBox spacing="12" style="-fx-padding: 16;">
+
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Danh sách tài khoản"
+                               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <TextField fx:id="txtSearchUser"
+                                   promptText="Tìm theo tên đăng nhập hoặc email..."
+                                   prefWidth="280"/>
+                        <Button text="Tìm" onAction="#handleSearchUser"
+                                style="-fx-background-color: #2d6be4; -fx-text-fill: white;
+                                       -fx-cursor: hand; -fx-background-radius: 4;"/>
+                        <Button text="Làm mới" onAction="#handleRefreshUsers"
+                                style="-fx-background-color: #7f8c8d; -fx-text-fill: white;
+                                       -fx-cursor: hand; -fx-background-radius: 4;"/>
+                    </HBox>
+
+                    <TableView fx:id="tableUsers" VBox.vgrow="ALWAYS"
+                               style="-fx-font-size: 13px;">
+                        <columns>
+                            <TableColumn fx:id="colUserId"       text="Mã"          prefWidth="100"/>
+                            <TableColumn fx:id="colUserName"     text="Tên đăng nhập" prefWidth="160"/>
+                            <TableColumn fx:id="colUserEmail"    text="Email"       prefWidth="220"/>
+                            <TableColumn fx:id="colUserRole"     text="Vai trò"     prefWidth="100"/>
+                            <TableColumn fx:id="colUserStatus"   text="Trạng thái"  prefWidth="120"/>
+                            <TableColumn fx:id="colUserAction"   text="Hành động"   prefWidth="220"/>
+                        </columns>
+                        <placeholder>
+                            <Label text="Không có người dùng nào."
+                                   style="-fx-text-fill: #aaa;"/>
+                        </placeholder>
+                    </TableView>
+
+                </VBox>
+            </Tab>
+
+            <!-- ===== TAB 2: PHIÊN ĐẤU GIÁ ===== -->
+            <Tab text="Quản lý phiên đấu giá">
+                <VBox spacing="12" style="-fx-padding: 16;">
+
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Danh sách phiên đấu giá"
+                               style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Làm mới" onAction="#handleRefreshAuctions"
+                                style="-fx-background-color: #7f8c8d; -fx-text-fill: white;
+                                       -fx-cursor: hand; -fx-background-radius: 4;"/>
+                    </HBox>
+
+                    <TableView fx:id="tableAuctions" VBox.vgrow="ALWAYS"
+                               style="-fx-font-size: 13px;">
+                        <columns>
+                            <TableColumn fx:id="colAucId"       text="Mã phiên"     prefWidth="120"/>
+                            <TableColumn fx:id="colAucItem"     text="Vật phẩm"     prefWidth="220"/>
+                            <TableColumn fx:id="colAucSeller"   text="Người bán"    prefWidth="140"/>
+                            <TableColumn fx:id="colAucPrice"    text="Giá hiện tại" prefWidth="140"/>
+                            <TableColumn fx:id="colAucStatus"   text="Trạng thái"   prefWidth="110"/>
+                            <TableColumn fx:id="colAucEndTime"  text="Kết thúc lúc" prefWidth="140"/>
+                            <TableColumn fx:id="colAucAction"   text="Hành động"    prefWidth="110"/>
+                        </columns>
+                        <placeholder>
+                            <Label text="Chưa có phiên đấu giá nào do Seller tạo."
+                                   style="-fx-text-fill: #aaa;"/>
+                        </placeholder>
+                    </TableView>
+
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </center>
+
+    <!-- ===== STATUS BAR ===== -->
+    <bottom>
+        <HBox style="-fx-background-color: #ecf0f1; -fx-padding: 5 20;
+                     -fx-border-color: #ddd; -fx-border-width: 1 0 0 0;">
+            <Label fx:id="lblStatus" text="Sẵn sàng"
+                   style="-fx-text-fill: #7f8c8d; -fx-font-size: 11px;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
