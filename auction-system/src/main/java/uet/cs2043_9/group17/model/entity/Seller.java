@@ -1,6 +1,7 @@
 package uet.cs2043_9.group17.model.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,7 +41,7 @@ public class Seller extends User {
     public Seller(String id, LocalDateTime createdAt, String username, String email,
                   String passwordHash, String role, List<Item> listedItems, double rating) {
         super(id, createdAt, username, email, passwordHash, role);
-        this.listedItems = listedItems;
+        this.listedItems = (listedItems != null) ?  listedItems : new ArrayList<>();
         this.rating = rating;
     }
 
@@ -79,18 +80,6 @@ public class Seller extends User {
      * </p>
      */
     public void printInfo() {
-    }
-
-    /**
-     * Trả về vai trò của tài khoản này.
-     * <p>
-     * Ghi đè {@link User#getRole()} để luôn trả về "Seller" cố định.
-     * </p>
-     *
-     * @return chuỗi {@code "Seller"}
-     */
-    public String getRole() {
-        return "Seller";
     }
 
     /**

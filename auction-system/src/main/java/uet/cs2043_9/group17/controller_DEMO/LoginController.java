@@ -1,8 +1,10 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
 package uet.cs2043_9.group17.controller_DEMO;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -10,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import uet.cs2043_9.group17.model.entity.User;
 
@@ -43,8 +46,17 @@ public class LoginController {
     public void Register(MouseEvent event) throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.show();
+        stage.setTitle("Auction System - Đăng ký");
+        stage.setResizable(false);      // register là dialog: không cho resize
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 
     /**
@@ -66,7 +78,7 @@ public class LoginController {
             return;
         }
 
-        User user = DatabaseController.validateLogin(username, password);
+        User user = DatabaseController.getInstance().validateLogin(username, password);
 
         if (user != null) {
             goToMainScreen(user);
@@ -103,8 +115,29 @@ public class LoginController {
         mainController.setCurrentUser(user);
 
         Stage stage = (Stage) txtUsername.getScene().getWindow();
-        stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Trang chủ");
-        stage.show();
+        stage.setResizable(true);       // main là màn hình chính: cho phép resize/maximize/full-screen
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
+
+        // Màn hình chính có bảng nhiều cột — phóng to cho mọi role.
+        // Trên macOS, setMaximized() gọi ngay sau setResizable()/setScene() bị Cocoa bỏ qua,
+        // nên defer qua Platform.runLater và set bounds thủ công theo Screen.getVisualBounds()
+        // làm fallback (cũng hoạt động đúng trên Windows/Linux).
+        Platform.runLater(() -> {
+            Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+            stage.setX(bounds.getMinX());
+            stage.setY(bounds.getMinY());
+            stage.setWidth(bounds.getWidth());
+            stage.setHeight(bounds.getHeight());
+            stage.setMaximized(true);
+        });
     }
 }

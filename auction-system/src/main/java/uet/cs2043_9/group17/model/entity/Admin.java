@@ -101,16 +101,4 @@ public class Admin extends User {
         System.out.println("Admin Level: "+adminLevel);
     }
 
-    /**
-     * Trả về vai trò của tài khoản này.
-     * <p>
-     * Ghi đè phương thức {@link User#getRole()} để luôn trả về chuỗi cố định "Admin",
-     * bất kể giá trị {@code role} được truyền vào constructor là gì.
-     * </p>
-     *
-     * @return chuỗi {@code "Admin"}
-     */
-    public String getRole(){
-        return "Admin";
-    }
 }

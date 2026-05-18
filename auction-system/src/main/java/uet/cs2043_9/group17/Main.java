@@ -52,7 +52,8 @@ public class Main extends Application {
     public void start(Stage stage) throws Exception {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
         stage.setScene(new Scene(root));
-
+        stage.setTitle("Auction System - Đăng nhập");
+        stage.setResizable(false);      // login là dialog: không cho resize
         stage.show();
     }
 

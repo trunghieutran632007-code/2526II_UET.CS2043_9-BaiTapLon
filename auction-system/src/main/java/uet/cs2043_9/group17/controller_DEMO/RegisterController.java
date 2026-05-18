@@ -1,6 +1,7 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/RegisterController.java
 package uet.cs2043_9.group17.controller_DEMO;
 
+import javafx.animation.PauseTransition;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -12,8 +13,10 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.IOException;
+
 
 /**
  * Lớp điều khiển giao diện đăng ký tài khoản.
@@ -64,23 +67,33 @@ public class RegisterController {
             return;
         }
 
-        // FIX: dùng DatabaseController thay vì tạo connection riêng
-        if (DatabaseController.usernameExists(username)) {
+        DatabaseController db = DatabaseController.getInstance();
+
+        if (db.usernameExists(username)) {
             showError("Tên đăng nhập đã có người sử dụng!");
             return;
         }
-        if (DatabaseController.emailExists(email)) {
+        if (db.emailExists(email)) {
             showError("Email đã được sử dụng!");
             return;
         }
 
-        // FIX: đây là dòng bị thiếu trước đây — thực sự lưu user vào DB
-        boolean success = DatabaseController.insertUser(username, email, password, "BIDDER");
+        boolean success = db.insertUser(username, email, password, "BIDDER");
 
         if (success) {
             lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
             lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
-            // TODO: tự động chuyển về màn login sau 2 giây
+
+            // Dùng PauseTransition để tránh block EDT
+            PauseTransition pause = new PauseTransition(Duration.seconds(2));
+            pause.setOnFinished(event -> {
+                try {
+                    Login();
+                } catch (IOException e) {
+                    showError("Lỗi: Không thể tải màn hình đăng nhập!");
+                }
+            });
+            pause.play();
         } else {
             showError("Đăng ký thất bại, vui lòng thử lại!");
         }
@@ -89,14 +102,22 @@ public class RegisterController {
     /**
      * Chuyển hướng về màn hình đăng nhập khi người dùng nhấn vào liên kết đăng nhập.
      *
-     * @param event sự kiện chuột khi nhấn vào liên kết
      * @throws IOException nếu không thể tải file FXML đăng nhập
      */
-    public void Login(MouseEvent event) throws IOException {
+    public void Login() throws IOException {
         root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.show();
+        stage = (Stage) txtUsername.getScene().getWindow();
+        stage.setTitle("Auction System - Đăng nhập");
+        stage.setResizable(false);      // login là dialog: không cho resize
+
+        if (stage.isFullScreen() || stage.isMaximized()) {
+            // Đang full-screen/maximized: chỉ đổi root để giữ nguyên trạng thái cửa sổ (tránh giật trên macOS)
+            stage.getScene().setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+            stage.sizeToScene();        // co/giãn cửa sổ khớp với prefSize của FXML mới
+            stage.centerOnScreen();     // căn giữa cửa sổ trên màn hình
+        }
     }
 
     /**

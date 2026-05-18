@@ -80,6 +80,8 @@ public abstract class User extends Entity {
      */
     public String getRole() { return role; }
 
+    public void setRole(String role) { this.role = role; }
+
     /**
      * Thực hiện đăng nhập đơn giản: so sánh mật khẩu nhập vào với mật khẩu băm đã lưu.
      * <p>

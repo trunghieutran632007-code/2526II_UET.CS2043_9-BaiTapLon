@@ -1,0 +1,67 @@
+# CI cho Hệ thống đấu giá trực tuyến — Nhóm 17 / CS2043
+# Mục đích: tự động build + chạy unit test mỗi khi push hoặc mở PR.
+# Đáp ứng rubric #13 (CI/CD GitHub Actions).
+
+name: CI - Build & Test
+
+on:
+  push:
+    branches: [ "main", "**" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: auction-system
+
+jobs:
+  build-and-test:
+    name: Build & Test (JDK 25)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Cài đặt JDK 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Hiển thị phiên bản Maven/Java
+        run: |
+          mvn -v
+          java -version
+
+      - name: Biên dịch source chính
+        run: mvn -B -ntp compile
+
+      - name: Biên dịch source test
+        run: mvn -B -ntp test-compile
+
+      - name: Chạy unit test (mvn test)
+        run: mvn -B -ntp test
+
+      - name: Đóng gói JAR (mvn package, bỏ qua test vì đã chạy ở bước trên)
+        run: mvn -B -ntp package -DskipTests
+
+      - name: Tải lên artifact JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auction-system-jar
+          path: auction-system/target/*.jar
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Tải lên báo cáo test (nếu có)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: auction-system/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
