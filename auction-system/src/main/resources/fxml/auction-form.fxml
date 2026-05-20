@@ -17,7 +17,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="uet.cs2043_9.group17.controller_DEMO.AuctionFormController"
+            fx:controller="uet.cs2043_9.group17.controller.AuctionFormController"
             prefWidth="760" prefHeight="680"
             minWidth="680" minHeight="640">
 

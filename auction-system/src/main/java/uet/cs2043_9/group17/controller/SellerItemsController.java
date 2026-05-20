@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17.controller_DEMO;
+package uet.cs2043_9.group17.controller;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -11,15 +11,11 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
-import uet.cs2043_9.group17.model.entity.Art;
-import uet.cs2043_9.group17.model.entity.Electronics;
 import uet.cs2043_9.group17.model.entity.Item;
 import uet.cs2043_9.group17.model.entity.User;
-import uet.cs2043_9.group17.model.entity.Vehicle;
 
 import java.io.IOException;
 import java.net.URL;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

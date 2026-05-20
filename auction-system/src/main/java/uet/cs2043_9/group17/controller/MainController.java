@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17.controller_DEMO;
+package uet.cs2043_9.group17.controller;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;

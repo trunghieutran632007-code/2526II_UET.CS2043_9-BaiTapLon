@@ -1,5 +1,5 @@
 // auction-system/src/main/java/uet/cs2043_9/group17/controller/LoginController.java
-package uet.cs2043_9.group17.controller_DEMO;
+package uet.cs2043_9.group17.controller;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
