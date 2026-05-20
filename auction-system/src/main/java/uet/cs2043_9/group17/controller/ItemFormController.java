@@ -7,6 +7,8 @@ import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -50,6 +52,7 @@ public class ItemFormController implements Initializable {
     @FXML private TextField txtName;
     @FXML private TextArea  txtDescription;
     @FXML private TextField txtImageUrl;
+    @FXML private ImageView imgPreview;
     @FXML private ComboBox<String> cmbCondition;
 
     @FXML private StackPane stackDetails;
@@ -71,6 +74,7 @@ public class ItemFormController implements Initializable {
     @FXML private Spinner<Integer> spnMileage;
 
     @FXML private Button btnSave;
+    @FXML private Label lblWelcome;
 
     private User currentUser;
     private Item itemToEdit;
@@ -97,10 +101,16 @@ public class ItemFormController implements Initializable {
         spnMileage.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 1_000_000, 0, 1000));
 
         cmbCategory.valueProperty().addListener((obs, oldV, newV) -> switchDetailPane(newV));
+
+        // Tự cập nhật ô preview khi URL/đường dẫn ảnh thay đổi
+        txtImageUrl.textProperty().addListener((obs, oldV, newV) -> updateImagePreview(newV));
     }
 
     public void setCurrentUser(User user) {
         this.currentUser = user;
+        if (lblWelcome != null && user != null) {
+            lblWelcome.setText("Xin chào, " + user.getUsername() + "  [" + user.getRole() + "]");
+        }
     }
 
     /**
@@ -177,6 +187,24 @@ public class ItemFormController implements Initializable {
         File f = fc.showOpenDialog(stage);
         if (f != null) {
             txtImageUrl.setText(f.toURI().toString());
+        }
+    }
+
+    @FXML
+    private void handleClearImage() {
+        txtImageUrl.clear();
+    }
+
+    private void updateImagePreview(String url) {
+        if (imgPreview == null) return;
+        if (url == null || url.isBlank()) {
+            imgPreview.setImage(null);
+            return;
+        }
+        try {
+            imgPreview.setImage(new Image(url, 340, 220, true, true, true));
+        } catch (Exception ex) {
+            imgPreview.setImage(null);
         }
     }
 

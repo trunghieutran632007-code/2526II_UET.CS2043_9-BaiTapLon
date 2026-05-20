@@ -11,10 +11,12 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.Admin;
 import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.server.util.Dto;
 
 import java.io.IOException;
 import java.net.URL;
@@ -161,18 +163,22 @@ public class AdminController implements Initializable {
     }
 
     private void loadUsers() {
-        List<User> all = DatabaseController.getInstance().getAllUsers();
         userRows.clear();
-        for (User u : all) {
-            userRows.add(new UserRow(
-                    u.getId(),
-                    u.getUsername(),
-                    u.getEmail(),
-                    u.getRole(),
-                    SUSPENDED_USER_IDS.contains(u.getId())
-            ));
+        try {
+            List<Dto.UserDto> dtos = ApiClient.getInstance().listUsers();
+            for (Dto.UserDto d : dtos) {
+                userRows.add(new UserRow(
+                        d.id(),
+                        d.username(),
+                        d.email(),
+                        d.role(),
+                        SUSPENDED_USER_IDS.contains(d.id())
+                ));
+            }
+            lblStatus.setText("Đã tải " + userRows.size() + " tài khoản");
+        } catch (ApiClient.ApiException e) {
+            lblStatus.setText("Không tải được danh sách user: " + e.getMessage());
         }
-        lblStatus.setText("Đã tải " + userRows.size() + " tài khoản");
     }
 
     @FXML
@@ -231,7 +237,7 @@ public class AdminController implements Initializable {
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isEmpty() || result.get() != ButtonType.OK) return;
 
-        boolean ok = DatabaseController.getInstance().updateUserRole(row.id(), newRole);
+        boolean ok = ApiClient.getInstance().updateRole(row.id(), newRole);
         lblStatus.setText(ok
                 ? "Đã đổi vai trò " + row.username() + " → " + newRole
                 : "Đổi vai trò thất bại.");
@@ -288,16 +294,29 @@ public class AdminController implements Initializable {
 
     private void loadAuctions() {
         auctionRows.clear();
-        for (Auction a : AuctionFormController.getAuctionStore()) {
-            auctionRows.add(new AuctionRow(
-                    a.getAuctionId(),
-                    a.getItem() == null ? "(chưa gán)" : a.getItem().getName(),
-                    a.getSeller() == null ? "—" : a.getSeller().getUsername(),
-                    a.getCurrentPrice(),
-                    a.getStatus(),
-                    a.getEndTime() == null ? null : a.getEndTime(),
-                    a
-            ));
+        try {
+            var dtos = ApiClient.getInstance().listAuctions();
+            for (Dto.AuctionSummaryDto d : dtos) {
+                // Tạo Auction tối thiểu chỉ để giữ tham chiếu cho row.auction() — Admin cancel
+                // dùng REST (closeAuction) để persist; field item/seller chỉ cần tên hiển thị.
+                Auction shell = new Auction(
+                        d.auctionId(), d.currentPrice(), 0.0,
+                        d.startTime() == null ? java.time.LocalDateTime.now().minusHours(1) : d.startTime(),
+                        d.endTime() == null   ? java.time.LocalDateTime.now().plusHours(1)  : d.endTime());
+                if (d.status() != null) shell.setStatus(d.status());
+
+                auctionRows.add(new AuctionRow(
+                        d.auctionId(),
+                        d.itemName() == null ? "(chưa gán)" : d.itemName(),
+                        d.currentLeaderUsername() == null ? "—" : d.currentLeaderUsername(),
+                        d.currentPrice(),
+                        d.status() == null ? AuctionStatus.OPEN : d.status(),
+                        d.endTime(),
+                        shell
+                ));
+            }
+        } catch (uet.cs2043_9.group17.client.net.ApiClient.ApiException e) {
+            lblStatus.setText("Không tải được danh sách phiên: " + e.getMessage());
         }
     }
 
@@ -316,10 +335,19 @@ public class AdminController implements Initializable {
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isEmpty() || result.get() != ButtonType.OK) return;
 
-        // Set trực tiếp lên đối tượng Auction (giữ tham chiếu thật trong AUCTION_STORE)
-        row.auction().setStatus(AuctionStatus.CANCELED);
+        // Gọi REST POST /auctions/{id}/close — server sẽ chạy Auction.close() (đẩy status
+        // sang CANCELED nếu giá chưa đạt reservePrice, hoặc FINISHED nếu đã có winner),
+        // persist xuống DB, và broadcast AUCTION_CLOSED qua socket.
+        try {
+            ApiClient.getInstance().closeAuction(row.auctionId());
+        } catch (ApiClient.ApiException e) {
+            lblStatus.setText("Không huỷ được phiên: " + e.getMessage());
+            return;
+        }
+
         // Vẫn gọi method nghiệp vụ trên Admin entity để giữ contract OOP
         if (adminProxy != null) {
+            row.auction().setStatus(AuctionStatus.CANCELED);
             adminProxy.cancelAuction(row.auction());
         }
         lblStatus.setText("Đã huỷ phiên: " + shortId(row.auctionId()));

@@ -11,8 +11,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import uet.cs2043_9.group17.client.net.ApiClient;
+import uet.cs2043_9.group17.model.entity.Art;
+import uet.cs2043_9.group17.model.entity.Electronics;
 import uet.cs2043_9.group17.model.entity.Item;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.model.entity.Vehicle;
+import uet.cs2043_9.group17.server.util.Dto;
 
 import java.io.IOException;
 import java.net.URL;
@@ -125,8 +130,19 @@ public class SellerItemsController implements Initializable {
      * Nạp danh sách vật phẩm của Seller hiện tại từ kho lưu trữ vào bảng.
      */
     private void loadItems() {
+        ITEM_STORE.clear();
+        try {
+            List<Dto.ItemDto> dtos = ApiClient.getInstance().listMyItems();
+            for (Dto.ItemDto d : dtos) {
+                Item it = DatabaseController.toItemEntity(d);
+                if (it != null) ITEM_STORE.add(it);
+            }
+        } catch (ApiClient.ApiException e) {
+            lblStatus.setText("Không tải được danh sách: " + e.getMessage());
+            return;
+        }
         allRows.setAll(ITEM_STORE.stream().map(this::toRow).toList());
-        lblStatus.setText("Đã tải " + allRows.size() + " vật phẩm");
+        lblStatus.setText("Đã tải " + allRows.size() + " vật phẩm từ server");
     }
 
     /**
@@ -184,7 +200,6 @@ public class SellerItemsController implements Initializable {
     }
 
     private void handleDelete(ItemRow row) {
-        // TODO: khi có Auction store, chặn xoá nếu vật phẩm đang RUNNING
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận xoá");
         confirm.setHeaderText("Bạn có chắc muốn xoá vật phẩm này?");
@@ -193,9 +208,13 @@ public class SellerItemsController implements Initializable {
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            ITEM_STORE.removeIf(i -> i.getId().equals(row.id()));
-            loadItems();
-            lblStatus.setText("Đã xoá vật phẩm: " + row.name());
+            boolean ok = ApiClient.getInstance().deleteItem(row.id());
+            if (ok) {
+                loadItems();
+                lblStatus.setText("Đã xoá vật phẩm: " + row.name());
+            } else {
+                lblStatus.setText("Server từ chối xoá: " + row.name());
+            }
         }
     }
 
@@ -228,17 +247,43 @@ public class SellerItemsController implements Initializable {
      * Callback được {@link ItemFormController} gọi sau khi lưu thành công.
      */
     private void onItemSaved(Item saved, boolean isNew) {
-        if (isNew) {
-            ITEM_STORE.add(saved);
-        } else {
-            for (int i = 0; i < ITEM_STORE.size(); i++) {
-                if (ITEM_STORE.get(i).getId().equals(saved.getId())) {
-                    ITEM_STORE.set(i, saved);
-                    break;
-                }
+        Dto.CreateItemRequest req = buildCreateRequest(saved);
+        try {
+            if (isNew) {
+                ApiClient.getInstance().createItem(req);
+                lblStatus.setText("Đã tạo vật phẩm: " + saved.getName());
+            } else {
+                ApiClient.getInstance().updateItem(saved.getId(), req);
+                lblStatus.setText("Đã cập nhật vật phẩm: " + saved.getName());
             }
+        } catch (ApiClient.ApiException e) {
+            lblStatus.setText((isNew ? "Lỗi tạo vật phẩm: " : "Lỗi cập nhật vật phẩm: ") + e.getMessage());
+            return;
         }
         loadItems();
+    }
+
+    private Dto.CreateItemRequest buildCreateRequest(Item it) {
+        String sellerId = currentUser != null ? currentUser.getId() : null;
+        String category = it.getCategory();
+        String artist = null, medium = null;
+        Integer artYear = null;
+        String brand = null, eModel = null;
+        Integer warranty = null;
+        String make = null, vModel = null;
+        Integer vYear = null, mileage = null;
+
+        if (it instanceof Art a) { artist = a.getArtist(); artYear = a.getYear(); medium = a.getMedium(); }
+        else if (it instanceof Electronics e) { brand = e.getBrand(); eModel = e.getModel(); warranty = e.getWarrantyMonths(); }
+        else if (it instanceof Vehicle v) { make = v.getMake(); vModel = v.getModel(); vYear = v.getYear(); mileage = v.getMileage(); }
+
+        return new Dto.CreateItemRequest(
+                sellerId, it.getName(), it.getDescription(), it.getImageUrl(),
+                it.getCondition(), category,
+                artist, artYear, medium,
+                brand, eModel, warranty,
+                make, vModel, vYear, mileage
+        );
     }
 
     private Item findItemById(String id) {

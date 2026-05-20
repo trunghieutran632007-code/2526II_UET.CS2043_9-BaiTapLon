@@ -7,11 +7,13 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import uet.cs2043_9.group17.client.net.ApiClient;
 
 import java.io.IOException;
 
@@ -31,8 +33,8 @@ public class RegisterController {
     @FXML private TextField txtUsername;
     @FXML private PasswordField txtPassword;
     @FXML private Label lblError;
-    @FXML private TextField txtUserRealName;
     @FXML private TextField txtEmail;
+    @FXML private ComboBox<String> cmbRole;
 
     private Stage stage;
     private Parent root;
@@ -57,44 +59,48 @@ public class RegisterController {
     private void handleRegister() {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
-        String realname = txtUserRealName.getText().trim();
         String email = txtEmail.getText().trim();
+        String role = cmbRole.getValue();
 
-        if (username.isEmpty() || password.isEmpty() || realname.isEmpty() || email.isEmpty()) {
+        if (username.isEmpty() || password.isEmpty() || email.isEmpty()) {
             showError("Vui lòng nhập đầy đủ thông tin!");
             return;
         }
-
-        DatabaseController db = DatabaseController.getInstance();
-
-        if (db.usernameExists(username)) {
-            showError("Tên đăng nhập đã có người sử dụng!");
-            return;
-        }
-        if (db.emailExists(email)) {
-            showError("Email đã được sử dụng!");
+        if (role == null || (!"BIDDER".equals(role) && !"SELLER".equals(role))) {
+            showError("Vui lòng chọn vai trò BIDDER hoặc SELLER.");
             return;
         }
 
-        boolean success = db.insertUser(username, email, password, "BIDDER");
-
-        if (success) {
-            lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
-            lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
-
-            // Dùng PauseTransition để tránh block EDT
-            PauseTransition pause = new PauseTransition(Duration.seconds(2));
-            pause.setOnFinished(event -> {
-                try {
-                    Login();
-                } catch (IOException e) {
-                    showError("Lỗi: Không thể tải màn hình đăng nhập!");
-                }
-            });
-            pause.play();
-        } else {
-            showError("Đăng ký thất bại, vui lòng thử lại!");
+        try {
+            ApiClient.getInstance().register(username, email, password, role);
+        } catch (ApiClient.ApiException e) {
+            // Server đã validate trùng username/email và trả 409 USERNAME_TAKEN/EMAIL_TAKEN.
+            String code = e.code();
+            if ("USERNAME_TAKEN".equals(code)) {
+                showError("Tên đăng nhập đã có người sử dụng!");
+            } else if ("EMAIL_TAKEN".equals(code)) {
+                showError("Email đã được sử dụng!");
+            } else if ("NETWORK".equals(code)) {
+                showError("Không kết nối được server. Vui lòng thử lại.");
+            } else {
+                showError("Đăng ký thất bại: " + e.getMessage());
+            }
+            return;
         }
+
+        lblError.setStyle("-fx-text-fill: #27ae60; -fx-font-size: 12px;");
+        lblError.setText("Đăng ký thành công! Mời bạn đăng nhập.");
+
+        // Dùng PauseTransition để tránh block EDT
+        PauseTransition pause = new PauseTransition(Duration.seconds(2));
+        pause.setOnFinished(event -> {
+            try {
+                Login();
+            } catch (IOException e) {
+                showError("Lỗi: Không thể tải màn hình đăng nhập!");
+            }
+        });
+        pause.play();
     }
 
     /**

@@ -1,264 +1,176 @@
 package uet.cs2043_9.group17.controller;
 
+import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.Admin;
+import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.Bidder;
 import uet.cs2043_9.group17.model.entity.Seller;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.server.util.Dto;
 
-import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Lớp điều khiển cơ sở dữ liệu - áp dụng mẫu thiết kế <b>Singleton</b>.
+ * Tiện ích mapping {@link Dto} ↔ entity và load Auction qua REST.
  * <p>
- * Đảm bảo toàn bộ ứng dụng chỉ sử dụng <b>MỘT instance duy nhất</b> để truy cập
- * cơ sở dữ liệu MySQL, tránh tạo trùng nhiều đối tượng controller và thống nhất
- * một điểm vào cho tất cả các thao tác DB (xác thực đăng nhập, thêm người dùng,
- * cập nhật vai trò, ...).
- * </p>
- * <p>
- * Sử dụng kỹ thuật <b>Initialization-on-demand holder idiom</b> (Bill Pugh
- * Singleton) để đạt được:
+ * Sau khi tách Client–Server, client KHÔNG còn cần truy cập DB. Class này
+ * giữ lại pattern Singleton (Bill Pugh idiom) cho rubric #3, nhưng vai trò
+ * đã thu hẹp:
  * </p>
  * <ul>
- *   <li><b>Thread-safe</b> mà không cần khối {@code synchronized}
- *       (JVM đảm bảo việc nạp class là atomic).</li>
- *   <li><b>Lazy initialization</b> - instance chỉ được tạo khi
- *       {@link #getInstance()} được gọi lần đầu, không tốn tài nguyên
- *       nếu controller chưa được dùng đến.</li>
+ *   <li>Các static mapper {@link #toUserEntity}, {@link #toItemEntity},
+ *       {@link #toAuctionEntity} giúp controller chuyển DTO JSON sang entity
+ *       OOP để dùng trong UI.</li>
+ *   <li>Method {@link #loadAuctionEntity(String)} bọc gọi REST + map cho các
+ *       màn hình cần Auction đầy đủ (vd Payment).</li>
  * </ul>
  *
- * <pre>{@code
- * // Cách dùng:
- * DatabaseController db = DatabaseController.getInstance();
- * User user = db.validateLogin(username, password);
- * }</pre>
- *
  * @author Nhóm 17 - CS2043
- * @version 2.0
+ * @version 4.0 — chỉ còn vai trò mapper + thin loader
  */
 public class DatabaseController {
-    private static final String URL         = "jdbc:mysql://localhost:3306/my_app";
-    private static final String DB_USER     = "root";
-    private static final String DB_PASSWORD = "12345678";
-    private static final Logger LOGGER      = Logger.getLogger(DatabaseController.class.getName());
 
-    /**
-     * Constructor private - ngăn không cho tạo instance từ bên ngoài.
-     * <p>
-     * Đây là yêu cầu bắt buộc của Singleton: nếu constructor public,
-     * người dùng có thể {@code new DatabaseController()} bất kỳ lúc nào,
-     * phá vỡ tính duy nhất của instance.
-     * </p>
-     */
-    private DatabaseController() {}
+    private static final Logger LOGGER = Logger.getLogger(DatabaseController.class.getName());
 
-    /**
-     * Holder class theo Bill Pugh idiom.
-     * <p>
-     * Class lồng nhau {@code Holder} chỉ được JVM nạp khi
-     * {@link #getInstance()} được gọi lần đầu, đảm bảo lazy initialization
-     * và thread-safe nhờ cơ chế class loading của JVM.
-     * </p>
-     */
+    private DatabaseController() { }
+
     private static class Holder {
         private static final DatabaseController INSTANCE = new DatabaseController();
     }
 
     /**
-     * Trả về instance duy nhất của {@code DatabaseController}.
+     * Lấy instance singleton (lazy theo mẫu Initialization-on-demand Holder).
+     * <p>
+     * Class {@code Holder} chỉ được nạp khi method này được gọi lần đầu —
+     * thread-safe mà không cần {@code synchronized}, nhờ vào ngữ nghĩa
+     * class-loading của JVM.
+     * </p>
      *
-     * @return instance Singleton dùng chung cho toàn ứng dụng
+     * @return instance dùng chung của {@code DatabaseController}
      */
     public static DatabaseController getInstance() {
         return Holder.INSTANCE;
     }
 
     /**
-     * Tạo và trả về một kết nối tới cơ sở dữ liệu MySQL.
+     * Lấy chi tiết phiên đấu giá qua REST + dựng lại Auction entity tối thiểu
+     * (đủ field hiển thị cho UI và Payment). KHÔNG gắn Observer; controller
+     * tự subscribe SocketSubscriber để nhận realtime.
+     */
+    public Auction loadAuctionEntity(String auctionId) {
+        try {
+            Dto.AuctionDetailDto dto = ApiClient.getInstance().getAuction(auctionId);
+            return toAuctionEntity(dto);
+        } catch (ApiClient.ApiException e) {
+            LOGGER.log(Level.WARNING, "loadAuctionEntity error: " + e.getMessage());
+            return null;
+        }
+    }
+
+    // ===== Static mappers (DTO → entity) =====
+
+    /**
+     * Chuyển {@link Dto.AuctionDetailDto} nhận từ server thành entity
+     * {@link Auction} dùng cho UI.
      * <p>
-     * Mỗi lần gọi sẽ mở một kết nối mới; caller chịu trách nhiệm đóng
-     * kết nối (khuyến nghị dùng try-with-resources).
+     * Các trường vắng mặt được fallback về giá trị an toàn (vd
+     * {@code startTime} thiếu → giờ hiện tại trừ 1 tiếng) để UI không phải
+     * xử lý {@code null}. Nested DTO (item / seller / currentLeader) được
+     * map đệ quy qua {@link #toItemEntity} và {@link #toUserEntity}.
      * </p>
      *
-     * @return đối tượng {@link Connection} kết nối tới cơ sở dữ liệu
-     * @throws SQLException nếu không thể kết nối tới cơ sở dữ liệu
+     * @param d DTO nhận từ REST; có thể {@code null}
+     * @return entity {@code Auction}, hoặc {@code null} nếu DTO là {@code null}
      */
-    public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, DB_USER, DB_PASSWORD);
+    public static Auction toAuctionEntity(Dto.AuctionDetailDto d) {
+        if (d == null) return null;
+        Auction a = new Auction(
+                d.auctionId(), d.startPrice(), d.reservePrice(),
+                d.startTime() != null ? d.startTime() : LocalDateTime.now().minusHours(1),
+                d.endTime()   != null ? d.endTime()   : LocalDateTime.now().plusHours(1)
+        );
+        if (d.status() != null) a.setStatus(d.status());
+        a.setCurrentPrice(d.currentPrice());
+
+        if (d.item() != null) {
+            var item = toItemEntity(d.item());
+            if (item != null) a.setItem(item);
+        }
+        if (d.seller() != null) {
+            User s = toUserEntity(d.seller());
+            if (s instanceof Seller seller) a.setSeller(seller);
+        }
+        if (d.currentLeader() != null) {
+            User l = toUserEntity(d.currentLeader());
+            if (l instanceof Bidder b) a.setCurrentLeader(b);
+        }
+        return a;
     }
 
     /**
-     * Xác thực thông tin đăng nhập của người dùng.
+     * Chuyển {@link Dto.ItemDto} thành entity {@code Item} với đúng subclass
+     * theo {@code category}.
      * <p>
-     * Kiểm tra tên đăng nhập và mật khẩu trong cơ sở dữ liệu, sau đó trả về
-     * đối tượng {@link User} tương ứng với vai trò (Seller, Admin, hoặc Bidder).
+     * Switch trên {@code category} (ART/ELECTRONICS/VEHICLE) để dựng đúng
+     * {@code Art}/{@code Electronics}/{@code Vehicle}. Nếu category không
+     * khớp với 3 giá trị trên, trả về {@code null} để caller xử lý.
      * </p>
      *
-     * @param username tên đăng nhập của người dùng
-     * @param password mật khẩu của người dùng
-     * @return đối tượng {@link User} nếu đăng nhập thành công, {@code null} nếu sai thông tin
+     * @param d DTO item nhận từ REST; có thể {@code null}
+     * @return entity item đúng subclass, hoặc {@code null} nếu DTO {@code null} hoặc category lạ
      */
-    public User validateLogin(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, username);
-            pstmt.setString(2, password);
-            ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                String id = rs.getString("uid");
-                String email = rs.getString("email");
-                String passwordHash = rs.getString("password");
-                String role = rs.getString("role");
-                LocalDateTime createdAt = rs.getTimestamp("createdAt").toLocalDateTime();
-
-                return switch (role) {
-                    case "SELLER" -> new Seller(id, createdAt, username, email, passwordHash, role, new ArrayList<>(), 0.0);
-                    case "ADMIN"  -> new Admin(id, createdAt, username, email, passwordHash, role, "STANDARD");
-                    default       -> new Bidder(id, createdAt, username, email, passwordHash, role);
-                };
-            }
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error validating login for user: " + username, e);
-        }
-        return null;
+    public static uet.cs2043_9.group17.model.entity.Item toItemEntity(Dto.ItemDto d) {
+        if (d == null) return null;
+        LocalDateTime ca = d.createdAt() != null ? d.createdAt() : LocalDateTime.now();
+        return switch (d.category() == null ? "" : d.category().toUpperCase()) {
+            case "ART" -> new uet.cs2043_9.group17.model.entity.Art(
+                    d.id(), ca, d.name(), d.description(), d.imageUrl(), d.condition(),
+                    nullSafeStr(d.artist()),
+                    nullSafeInt(d.artYear()),
+                    nullSafeStr(d.medium()));
+            case "ELECTRONICS" -> new uet.cs2043_9.group17.model.entity.Electronics(
+                    d.id(), ca, d.name(), d.description(), d.imageUrl(), d.condition(),
+                    nullSafeStr(d.brand()),
+                    nullSafeStr(d.electronicsModel()),
+                    nullSafeInt(d.warrantyMonths()));
+            case "VEHICLE" -> new uet.cs2043_9.group17.model.entity.Vehicle(
+                    d.id(), ca, d.name(), d.description(), d.imageUrl(), d.condition(),
+                    nullSafeStr(d.make()),
+                    nullSafeStr(d.vehicleModel()),
+                    nullSafeInt(d.vehicleYear()),
+                    nullSafeInt(d.mileage()));
+            default -> null;
+        };
     }
 
     /**
-     * Thêm một người dùng mới vào cơ sở dữ liệu.
-     *
-     * @param username tên đăng nhập
-     * @param email    địa chỉ email
-     * @param password mật khẩu (dạng băm)
-     * @param role     vai trò của người dùng (BIDDER, SELLER, ADMIN)
-     * @return {@code true} nếu thêm thành công, {@code false} nếu thất bại
-     */
-    public boolean insertUser(String username, String email, String password, String role) {
-        String sql = "INSERT INTO users (uid, username, email, password, role, createdAt) VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, UUID.randomUUID().toString());
-            pstmt.setString(2, username);
-            pstmt.setString(3, email);
-            pstmt.setString(4, password);
-            pstmt.setString(5, role);
-            pstmt.setTimestamp(6, Timestamp.valueOf(LocalDateTime.now()));
-            return pstmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error inserting user: " + username, e);
-        }
-        return false;
-    }
-
-    /**
-     * Kiểm tra xem tên đăng nhập đã tồn tại trong cơ sở dữ liệu hay chưa.
-     *
-     * @param username tên đăng nhập cần kiểm tra
-     * @return {@code true} nếu tên đăng nhập đã tồn tại, {@code false} nếu chưa
-     */
-    public boolean usernameExists(String username) {
-        String sql = "SELECT COUNT(*) FROM users WHERE username = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return rs.getInt(1) > 0;
-
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error checking if username exists: " + username, e);
-        }
-        return false;
-    }
-
-    /**
-     * Cập nhật vai trò của một người dùng (dùng cho chức năng chuyển vai trò
-     * Bidder ↔ Seller).
-     *
-     * @param uid     mã định danh người dùng
-     * @param newRole vai trò mới (BIDDER, SELLER, ADMIN)
-     * @return {@code true} nếu cập nhật thành công, {@code false} nếu thất bại
-     */
-    public boolean updateUserRole(String uid, String newRole) {
-        String sql = "UPDATE users SET role = ? WHERE uid = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, newRole);
-            pstmt.setString(2, uid);
-            return pstmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error updating role for user: " + uid, e);
-        }
-        return false;
-    }
-
-    /**
-     * Lấy toàn bộ danh sách người dùng trong hệ thống.
+     * Chuyển {@link Dto.UserDto} thành entity {@code User} với đúng subclass
+     * theo {@code role}.
      * <p>
-     * Dùng cho màn hình quản trị viên: hiển thị danh sách user, phục vụ
-     * thao tác đình chỉ tài khoản, đổi vai trò, v.v.
+     * Trường password được set thành {@code "***"} (placeholder) — server
+     * không bao giờ trả mật khẩu trong DTO, và UI cũng không cần. Nếu role
+     * trả về là {@code null}, mặc định coi như BIDDER.
      * </p>
      *
-     * @return danh sách {@link User} (rỗng nếu lỗi DB hoặc không có user nào)
+     * @param d DTO user nhận từ REST; có thể {@code null}
+     * @return entity {@code Admin}/{@code Seller}/{@code Bidder} tuỳ role, hoặc {@code null}
      */
-    public List<User> getAllUsers() {
-        List<User> result = new ArrayList<>();
-        String sql = "SELECT * FROM users ORDER BY createdAt DESC";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-
-            while (rs.next()) {
-                String id           = rs.getString("uid");
-                String username     = rs.getString("username");
-                String email        = rs.getString("email");
-                String passwordHash = rs.getString("password");
-                String role         = rs.getString("role");
-                LocalDateTime createdAt = rs.getTimestamp("createdAt").toLocalDateTime();
-
-                User u = switch (role) {
-                    case "SELLER" -> new Seller(id, createdAt, username, email, passwordHash, role, new ArrayList<>(), 0.0);
-                    case "ADMIN"  -> new Admin(id, createdAt, username, email, passwordHash, role, "STANDARD");
-                    default       -> new Bidder(id, createdAt, username, email, passwordHash, role);
-                };
-                result.add(u);
-            }
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error loading all users", e);
-        }
-        return result;
+    public static User toUserEntity(Dto.UserDto d) {
+        if (d == null) return null;
+        String role = d.role() == null ? "BIDDER" : d.role().toUpperCase();
+        LocalDateTime created = d.createdAt() != null ? d.createdAt() : LocalDateTime.now();
+        return switch (role) {
+            case "SELLER" -> new Seller(d.id(), created, d.username(), d.email(), "***", role,
+                    new ArrayList<>(), 0.0);
+            case "ADMIN"  -> new Admin(d.id(), created, d.username(), d.email(), "***", role,
+                    d.adminLevel() == null ? "STANDARD" : d.adminLevel());
+            default       -> new Bidder(d.id(), created, d.username(), d.email(), "***", role);
+        };
     }
 
-    /**
-     * Kiểm tra xem địa chỉ email đã tồn tại trong cơ sở dữ liệu hay chưa.
-     *
-     * @param email địa chỉ email cần kiểm tra
-     * @return {@code true} nếu email đã tồn tại, {@code false} nếu chưa
-     */
-    public boolean emailExists(String email) {
-        String sql = "SELECT COUNT(*) FROM users WHERE email = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, email);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return rs.getInt(1) > 0;
-
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error checking if email exists: " + email, e);
-        }
-        return false;
-    }
+    private static String nullSafeStr(String s) { return s == null ? "" : s; }
+    private static int nullSafeInt(Integer i) { return i == null ? 0 : i; }
 }

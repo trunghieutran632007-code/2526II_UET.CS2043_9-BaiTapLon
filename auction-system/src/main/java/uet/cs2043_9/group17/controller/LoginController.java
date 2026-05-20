@@ -14,7 +14,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.server.util.Dto;
 
 import java.io.IOException;
 
@@ -62,8 +64,9 @@ public class LoginController {
     /**
      * Xử lý sự kiện đăng nhập khi người dùng nhấn nút "Đăng nhập".
      * <p>
-     * Kiểm tra thông tin nhập vào, gọi {@link DatabaseController#validateLogin(String, String)}
-     * để xác thực, và chuyển đến màn hình chính nếu đăng nhập thành công.
+     * Gọi REST {@code POST /auth/login} qua {@link ApiClient}. Khi thành công,
+     * {@code ApiClient} đã tự lưu token; controller chỉ cần map DTO → User entity
+     * và chuyển scene.
      * </p>
      *
      * @throws IOException nếu không thể tải file FXML màn hình chính
@@ -78,12 +81,24 @@ public class LoginController {
             return;
         }
 
-        User user = DatabaseController.getInstance().validateLogin(username, password);
-
-        if (user != null) {
+        try {
+            // gọi getInstance() để toàn app chỉ có 1 ApiClient duy nhất (Singleton)
+            //.login(username, password) - gọi REST đến server
+            Dto.LoginResponse resp = ApiClient.getInstance().login(username, password);
+            User user = DatabaseController.toUserEntity(resp.user());
+            if (user == null) {
+                showError("Server trả về user rỗng.");
+                return;
+            }
             goToMainScreen(user);
-        } else {
-            showError("Sai username hoặc mật khẩu!");
+        } catch (ApiClient.ApiException e) {
+            if (e.status() == 401) {
+                showError("Sai username hoặc mật khẩu!");
+            } else if ("NETWORK".equals(e.code())) {
+                showError("Không kết nối được server (http://localhost:7070).");
+            } else {
+                showError("Đăng nhập thất bại: " + e.getMessage());
+            }
         }
     }
 
