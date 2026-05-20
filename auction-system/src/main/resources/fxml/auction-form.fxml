@@ -32,6 +32,8 @@
             <Label text="Tạo phiên đấu giá mới"
                    style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblWelcome" text="Xin chào, ..."
+                   style="-fx-text-fill: white; -fx-font-size: 13px;"/>
         </HBox>
     </top>
 

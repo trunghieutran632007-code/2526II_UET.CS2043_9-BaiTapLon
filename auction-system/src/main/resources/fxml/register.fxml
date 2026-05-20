@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.collections.FXCollections?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import java.lang.String?>
 
 <VBox alignment="CENTER"
       prefWidth="480" prefHeight="600"
@@ -23,9 +26,6 @@
 
     <!-- Khoảng cách -->
     <Region prefHeight="10" />
-    <!-- tên thật của người dùng -->
-    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Họ và tên" />
-   <TextField fx:id="txtUserRealName" promptText="Họ và tên" />
 
     <!-- Username -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Tên đăng nhập" />
@@ -37,6 +37,17 @@
     <!-- Password -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Mật khẩu" />
     <PasswordField fx:id="txtPassword" maxWidth="Infinity" promptText="Nhập mật khẩu..." />
+
+    <!-- Vai trò: chọn ngay lúc đăng ký, không cho đổi sau -->
+    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Vai trò" />
+    <ComboBox fx:id="cmbRole" maxWidth="Infinity" promptText="Chọn vai trò..." value="BIDDER">
+        <items>
+            <FXCollections fx:factory="observableArrayList">
+                <String fx:value="BIDDER" />
+                <String fx:value="SELLER" />
+            </FXCollections>
+        </items>
+    </ComboBox>
 
     <!-- Thông báo lỗi -->
     <Label fx:id="lblError" maxWidth="Infinity" style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;" />
