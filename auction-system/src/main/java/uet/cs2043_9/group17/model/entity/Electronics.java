@@ -66,6 +66,11 @@ public class Electronics extends Item{
         return brand;
     }
 
+    /** Lấy model/dòng máy của thiết bị (vd "iPhone 15 Pro Max"). */
+    public String getModel() {
+        return model;
+    }
+
     /**
      * In thông tin chi tiết của thiết bị điện tử ra console.
      * <p>

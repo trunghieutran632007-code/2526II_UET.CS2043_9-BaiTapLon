@@ -155,7 +155,7 @@ public class Auction implements Subject {
     }
 
     /**
-     * Xử lý hành động đặt giá của người tham gia.
+     * Xử lý hành động đặt giá của người tham gia (lượt đặt thủ công).
      * Sử dụng từ khóa 'synchronized' để đảm bảo an toàn trong môi trường đa luồng (nhiều người đặt giá cùng lúc).
      *
      * @param b   Người tham gia (Bidder) thực hiện đặt giá.
@@ -163,36 +163,42 @@ public class Auction implements Subject {
      * @return {@code true} nếu việc đặt giá hợp lệ và thành công, {@code false} nếu thất bại.
      */
     public synchronized boolean placeBid(Bidder b, double amt) {
-        // ki8eemr tra hợp lệ để đấu giá
-        // Chỉ cho phép đặt giá khi phiên đấu giá đang diễn ra (RUNNING)
+        return placeBid(b, amt, false);
+    }
+
+    /**
+     * Overload cho phép engine Auto-bid đánh dấu lượt đặt là tự động.
+     * Logic giống hệt {@link #placeBid(Bidder, double)} nhưng cờ {@code isAutoBid}
+     * sẽ được lưu trong {@link BidTransaction} để DAO persist và UI hiển thị badge.
+     *
+     * @param b         người đặt giá
+     * @param amt       số tiền
+     * @param isAutoBid {@code true} nếu lượt này do {@code AutoBidManager} sinh ra
+     */
+    public synchronized boolean placeBid(Bidder b, double amt, boolean isAutoBid) {
         if (this.status != AuctionStatus.RUNNING) {
             System.out.println("Buoi dau gia chua bat dau hoac da dong !");
             return false;
         }
-        // Kiểm tra xem thời gian hiện tại đã vượt qua thời gian kết thúc chưa
-        if (LocalDateTime.now().isAfter(this.endTime)){
+        if (LocalDateTime.now().isAfter(this.endTime)) {
             close();
             return false;
         }
-        if (amt <= this.currentPrice){
-            System.out.println("Gia dat cuoc ("+ amt +") phai lon hon gia hien tai ");
+        if (amt <= this.currentPrice) {
+            System.out.println("Gia dat cuoc (" + amt + ") phai lon hon gia hien tai ");
             return false;
         }
-        // Cập nhật giá và người dẫn đầu mới
         this.currentPrice = amt;
         this.currentLeader = b;
-        // Lưu lại lịch sử giao dịch đặt giá
-        BidTransaction newBid = new BidTransaction(b, amt, false, "VALID");
+        BidTransaction newBid = new BidTransaction(b, amt, isAutoBid, "VALID");
         this.bids.add(newBid);
 
         // Anti-sniping: nếu bid xảy ra trong 30s cuối thì gia hạn thêm 30s
-        // để tránh người chơi "bắn tỉa" vào phút chót, các đối thủ không kịp phản ứng.
         long secondsLeft = Duration.between(LocalDateTime.now(), this.endTime).getSeconds();
         if (secondsLeft < 30) {
             extendTime(30);
         }
 
-        // Thông báo sự thay đổi (giá mới, người dẫn đầu mới) cho tất cả người xem
         notifyObservers();
         return true;
     }
@@ -378,4 +384,31 @@ public class Auction implements Subject {
      * @param status trạng thái mới
      */
     public void setStatus(AuctionStatus status) { this.status = status; }
+
+    /**
+     * Gán giá hiện tại — chỉ dùng khi DAO load Auction từ DB.
+     * Không dùng cho code business thông thường (đã có {@link #placeBid}).
+     */
+    public synchronized void setCurrentPrice(double price) { this.currentPrice = price; }
+
+    /**
+     * Gán người dẫn đầu — chỉ dùng khi DAO load Auction từ DB.
+     */
+    public synchronized void setCurrentLeader(Bidder leader) { this.currentLeader = leader; }
+
+    /**
+     * Thay toàn bộ lịch sử bid — chỉ dùng khi DAO load Auction từ DB.
+     */
+    public synchronized void replaceBids(List<BidTransaction> loaded) {
+        this.bids = (loaded == null) ? new ArrayList<>() : new ArrayList<>(loaded);
+    }
+
+    /**
+     * Cập nhật endTime — dùng cho DAO khi anti-sniping đã đẩy endTime ở phiên trước.
+     */
+    public synchronized void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
+        if (closeTask != null) closeTask.cancel(false);
+        scheduleCloseTask();
+    }
 }

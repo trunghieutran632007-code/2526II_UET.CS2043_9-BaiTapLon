@@ -6,7 +6,7 @@
 <?import javafx.geometry.Insets?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="uet.cs2043_9.group17.controller_DEMO.AuctionDetailController"
+            fx:controller="uet.cs2043_9.group17.controller.AuctionDetailController"
             prefWidth="1000" prefHeight="640"
             minWidth="900" minHeight="600">
 
@@ -21,6 +21,9 @@
             <Label text="Chi tiết phiên đấu giá"
                    style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblWelcome" text="Xin chào, ..."
+                   style="-fx-text-fill: white; -fx-font-size: 13px;"/>
+            <Region prefWidth="20"/>
             <Label text="Mã phiên:"
                    style="-fx-text-fill: white; -fx-font-size: 12px;"/>
             <Label fx:id="lblAuctionId" text="—"
@@ -243,6 +246,12 @@
                     onAction="#handleRefresh"
                     style="-fx-background-color: #7f8c8d; -fx-text-fill: white;
                            -fx-cursor: hand; -fx-background-radius: 4;"/>
+            <Button fx:id="btnPay" text="Thanh toán"
+                    onAction="#handlePay"
+                    visible="false" managed="false"
+                    style="-fx-background-color: #16a085; -fx-text-fill: white;
+                           -fx-cursor: hand; -fx-background-radius: 4;
+                           -fx-font-weight: bold;"/>
             <Button fx:id="btnCloseAuction" text="Đóng phiên"
                     onAction="#handleCloseAuction"
                     visible="false"
