@@ -10,10 +10,12 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
+import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.Auction;
 import uet.cs2043_9.group17.model.entity.Item;
 import uet.cs2043_9.group17.model.entity.Seller;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.server.util.Dto;
 
 import java.io.IOException;
 import java.net.URL;
@@ -62,6 +64,7 @@ public class AuctionFormController implements Initializable {
 
     @FXML private Label lblError;
     @FXML private Button btnSave;
+    @FXML private Label lblWelcome;
 
     private User currentUser;
     private Consumer<Auction> onSave;
@@ -96,6 +99,9 @@ public class AuctionFormController implements Initializable {
      */
     public void setCurrentUser(User user) {
         this.currentUser = user;
+        if (lblWelcome != null && user != null) {
+            lblWelcome.setText("Xin chào, " + user.getUsername() + "  [" + user.getRole() + "]");
+        }
         loadAvailableItems();
     }
 
@@ -151,31 +157,19 @@ public class AuctionFormController implements Initializable {
      */
     private void loadAvailableItems() {
         List<Item> available = new ArrayList<>();
-        for (Item it : SellerItemsController.getItemStore()) {
-            if (!isItemInActiveAuction(it)) {
-                available.add(it);
+        try {
+            for (Dto.ItemDto d : ApiClient.getInstance().listMyItems()) {
+                Item it = DatabaseController.toItemEntity(d);
+                if (it != null) available.add(it);
             }
+        } catch (ApiClient.ApiException e) {
+            lblError.setText("Không tải được vật phẩm: " + e.getMessage());
         }
         cmbItem.setItems(FXCollections.observableArrayList(available));
         if (available.isEmpty()) {
             lblError.setText("Bạn chưa có vật phẩm nào khả dụng. Hãy thêm vật phẩm trước khi tạo phiên đấu giá.");
             btnSave.setDisable(true);
         }
-    }
-
-    private boolean isItemInActiveAuction(Item it) {
-        for (Auction a : AUCTION_STORE) {
-            if (a.getItem() != null && a.getItem().getId().equals(it.getId())) {
-                switch (a.getStatus()) {
-                    case OPEN:
-                    case RUNNING:
-                        return true;
-                    default:
-                        // FINISHED / CANCELED / PAID — item có thể dùng lại
-                }
-            }
-        }
-        return false;
     }
 
     /**
@@ -274,18 +268,19 @@ public class AuctionFormController implements Initializable {
             return;
         }
 
-        Auction auction = seller.createAuction(item, startPrice, reservePrice, startTime, endTime);
-        if (auction == null) {
-            lblError.setText("Tạo phiên đấu giá thất bại (xem console để biết chi tiết).");
-            return;
+        // Gọi REST tạo phiên trên server (DB là source of truth, không còn AUCTION_STORE)
+        Dto.CreateAuctionRequest req = new Dto.CreateAuctionRequest(
+                item.getId(), startPrice, reservePrice, startTime, endTime);
+        try {
+            Dto.AuctionDetailDto created = ApiClient.getInstance().createAuction(req);
+            // Tạm dựng Auction entity tối thiểu để callback (giữ tương thích)
+            Auction auction = DatabaseController.toAuctionEntity(created);
+            AUCTION_STORE.add(auction);
+            if (onSave != null) onSave.accept(auction);
+            backToMain();
+        } catch (ApiClient.ApiException e) {
+            lblError.setText("Server từ chối tạo phiên: " + e.getMessage());
         }
-        auction.setItem(item);
-        auction.setSeller(seller);
-
-        AUCTION_STORE.add(auction);
-        if (onSave != null) onSave.accept(auction);
-
-        backToMain();
     }
 
     private Double parsePositiveDouble(String raw, String fieldLabel) {

@@ -9,9 +9,12 @@ import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import uet.cs2043_9.group17.model.entity.Auction;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.model.entity.User;
+import uet.cs2043_9.group17.server.util.Dto;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -37,12 +40,12 @@ public class MainController implements Initializable {
     @FXML private TextField txtSearch;
     @FXML private ComboBox<String> cmbStatus;
     @FXML private Button btnCreate;
-    @FXML private Button btnSwitchRole;
     @FXML private Button btnMyItems;
     @FXML private Button btnAdminDashboard;
 
     @FXML private TableView<AuctionRow> tableAuctions;
     @FXML private TableColumn<AuctionRow, String> colId;
+    @FXML private TableColumn<AuctionRow, String> colImage;
     @FXML private TableColumn<AuctionRow, String> colItem;
     @FXML private TableColumn<AuctionRow, String> colStartPrice;
     @FXML private TableColumn<AuctionRow, String> colCurrentPrice;
@@ -94,8 +97,6 @@ public class MainController implements Initializable {
         btnCreate.setVisible(isSeller || isAdmin);
         btnMyItems.setVisible(isSeller);
         btnAdminDashboard.setVisible(isAdmin);
-        btnSwitchRole.setVisible(!isAdmin);
-        btnSwitchRole.setText(isSeller ? "Chuyển sang Bidder" : "Chuyển sang Seller");
     }
 
     /**
@@ -116,6 +117,35 @@ public class MainController implements Initializable {
                 statusLabel(d.getValue().status())));
         colEndTime     .setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().endTime().format(FMT)));
+
+        // Cột ảnh sản phẩm: nạp Image từ URL/file:// trong row.imageUrl()
+        // Row cao 220px → màn hình ~3 row, tận dụng không gian để xem ảnh rõ
+        tableAuctions.setFixedCellSize(220);
+        tableAuctions.setStyle("-fx-font-size: 14px;");
+        colImage.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().imageUrl()));
+        colImage.setCellFactory(col -> new TableCell<>() {
+            private final ImageView iv = new ImageView();
+            {
+                iv.setFitWidth(260);
+                iv.setFitHeight(180);
+                iv.setPreserveRatio(true);
+                iv.setSmooth(true);
+            }
+            @Override
+            protected void updateItem(String url, boolean empty) {
+                super.updateItem(url, empty);
+                if (empty || url == null || url.isBlank()) {
+                    setGraphic(null);
+                    return;
+                }
+                try {
+                    iv.setImage(new Image(url, 520, 360, true, true, true));
+                    setGraphic(iv);
+                } catch (Exception ex) {
+                    setGraphic(null);
+                }
+            }
+        });
 
         // Cột hành động: nút "Xem chi tiết"
         colAction.setCellFactory(col -> new TableCell<>() {
@@ -156,40 +186,27 @@ public class MainController implements Initializable {
      * </p>
      */
     private void loadAuctions() {
-        // TODO: thay bằng DatabaseController.loadAuctions() khi có bảng auctions trong DB
-        // Dữ liệu mẫu để test giao diện
-        allRows.setAll(
-                new AuctionRow("AUC-001", "Tranh sơn dầu cổ điển",
-                        5_000_000, 8_500_000, AuctionStatus.RUNNING,
-                        LocalDateTime.now().plusHours(2)),
-                new AuctionRow("AUC-002", "iPhone 15 Pro Max 256GB",
-                        20_000_000, 22_000_000, AuctionStatus.RUNNING,
-                        LocalDateTime.now().plusMinutes(45)),
-                new AuctionRow("AUC-003", "Xe Toyota Camry 2020",
-                        800_000_000, 800_000_000, AuctionStatus.OPEN,
-                        LocalDateTime.now().plusDays(1)),
-                new AuctionRow("AUC-004", "Đồng hồ Rolex cổ",
-                        150_000_000, 163_000_000, AuctionStatus.FINISHED,
-                        LocalDateTime.now().minusHours(1)),
-                new AuctionRow("AUC-005", "Laptop Dell XPS 15",
-                        30_000_000, 30_000_000, AuctionStatus.OPEN,
-                        LocalDateTime.now().plusDays(3))
-        );
-
-        // Bổ sung các phiên đấu giá vừa do Seller tạo ra (in-memory store)
-        for (Auction a : AuctionFormController.getAuctionStore()) {
-            String shortId = a.getAuctionId() == null || a.getAuctionId().length() <= 8
-                    ? a.getAuctionId()
-                    : "AUC-" + a.getAuctionId().substring(0, 6).toUpperCase();
-            String itemName = a.getItem() == null ? "(chưa gán vật phẩm)" : a.getItem().getName();
-            allRows.add(new AuctionRow(
-                    shortId, itemName,
-                    a.getStartPrice(), a.getCurrentPrice(),
-                    a.getStatus(), a.getEndTime()
-            ));
+        allRows.clear();
+        try {
+            java.util.List<Dto.AuctionSummaryDto> list = ApiClient.getInstance().listAuctions();
+            for (Dto.AuctionSummaryDto a : list) {
+                allRows.add(new AuctionRow(
+                        a.auctionId(),
+                        a.itemName() != null ? a.itemName() : "(?)",
+                        a.imageUrl(),
+                        a.currentPrice(),    // Server không trả startPrice ở summary; dùng currentPrice ở cột "Giá khởi điểm" nếu chưa có bid
+                        a.currentPrice(),
+                        a.status() != null ? a.status() : AuctionStatus.OPEN,
+                        a.endTime() != null ? a.endTime() : LocalDateTime.now()
+                ));
+            }
+            lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá từ server");
+        } catch (ApiClient.ApiException e) {
+            String msg = "NETWORK".equals(e.code())
+                    ? "Không kết nối được server (http://localhost:7070). Hãy chạy ./run-server.sh trước."
+                    : "Lỗi tải danh sách phiên: " + e.getMessage();
+            lblStatus.setText(msg);
         }
-
-        lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
     }
 
     /**
@@ -211,32 +228,15 @@ public class MainController implements Initializable {
     }
 
     /**
-     * Đặt lại bộ lọc tìm kiếm và hiển thị toàn bộ danh sách phiên đấu giá.
+     * Đặt lại bộ lọc tìm kiếm VÀ fetch lại danh sách từ server (REST GET /auctions),
+     * để user thấy phiên đấu giá mới do Seller khác vừa tạo.
      */
     @FXML
     private void handleReset() {
         txtSearch.clear();
         cmbStatus.setValue("Tất cả");
+        loadAuctions();                       // fetch lại từ server, không chỉ reset filter local
         tableAuctions.setItems(allRows);
-        lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá");
-    }
-
-    /**
-     * Xử lý sự kiện tạo phiên đấu giá mới (dành cho Seller).
-     */
-    @FXML
-    private void handleSwitchRole() {
-        String currentRole = currentUser.getRole();
-        String newRole = currentRole.equals("SELLER") ? "BIDDER" : "SELLER";
-
-        boolean success = DatabaseController.getInstance().updateUserRole(currentUser.getId(), newRole);
-        if (success) {
-            currentUser.setRole(newRole);
-            updateUIForRole();
-            lblStatus.setText("Đã chuyển sang vai trò: " + newRole);
-        } else {
-            lblStatus.setText("Chuyển vai trò thất bại!");
-        }
     }
 
     /**
@@ -322,6 +322,7 @@ public class MainController implements Initializable {
 
             AuctionDetailController detailCtrl = loader.getController();
             detailCtrl.setCurrentUser(currentUser);
+            // Detail controller sẽ tự load qua ApiClient + subscribe SocketSubscriber
             detailCtrl.setAuctionId(row.auctionId());
 
             Stage stage = (Stage) tableAuctions.getScene().getWindow();
@@ -415,6 +416,7 @@ public class MainController implements Initializable {
      *
      * @param auctionId    mã phiên đấu giá
      * @param itemName     tên sản phẩm
+     * @param imageUrl     URL ảnh sản phẩm (có thể null/blank nếu seller chưa upload)
      * @param startPrice   giá khởi điểm
      * @param currentPrice giá hiện tại
      * @param status       trạng thái phiên đấu giá
@@ -423,6 +425,7 @@ public class MainController implements Initializable {
     public record AuctionRow(
             String auctionId,
             String itemName,
+            String imageUrl,
             double startPrice,
             double currentPrice,
             AuctionStatus status,
