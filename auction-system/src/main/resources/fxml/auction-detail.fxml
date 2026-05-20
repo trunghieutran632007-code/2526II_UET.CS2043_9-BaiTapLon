@@ -6,7 +6,7 @@
 <?import javafx.geometry.Insets?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="uet.cs2043_9.group17.controller_DEMO.AuctionDetailController"
+            fx:controller="uet.cs2043_9.group17.controller.AuctionDetailController"
             prefWidth="1000" prefHeight="640"
             minWidth="900" minHeight="600">
 

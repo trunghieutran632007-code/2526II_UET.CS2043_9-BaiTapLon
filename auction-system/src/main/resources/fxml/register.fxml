@@ -13,7 +13,7 @@
       minWidth="480" minHeight="600"
       spacing="14"
       xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="uet.cs2043_9.group17.controller_DEMO.RegisterController">
+      fx:controller="uet.cs2043_9.group17.controller.RegisterController">
 
     <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
 
