@@ -22,10 +22,19 @@ public class AutoBidConfig implements Comparable<AutoBidConfig> {
      * @param increment Bước giá cộng thêm mỗi lần hệ thống tự động trả giá.
      */
     public AutoBidConfig(Bidder bidder, double maxBid, double increment){
+        this(bidder, maxBid, increment, LocalDateTime.now());
+    }
+
+    /**
+     * Constructor mở rộng giữ nguyên {@code registeredAt} — dùng khi DAO load từ DB
+     * để đảm bảo thứ tự ưu tiên trong {@link java.util.PriorityQueue} khớp với
+     * thứ tự đăng ký gốc.
+     */
+    public AutoBidConfig(Bidder bidder, double maxBid, double increment, LocalDateTime registeredAt){
         this.bidder = bidder;
         this.maxBid = maxBid;
         this.increment = increment;
-        this.registeredAt = LocalDateTime.now();  // Đánh dấu thời điểm đăng ký tự động
+        this.registeredAt = registeredAt != null ? registeredAt : LocalDateTime.now();
     }
 
     /**

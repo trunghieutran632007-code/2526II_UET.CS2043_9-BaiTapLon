@@ -66,6 +66,11 @@ public class Art extends Item{
         return medium;
     }
 
+    /** Lấy năm sáng tác/hoàn thành tác phẩm. */
+    public int getYear() {
+        return year;
+    }
+
     /**
      * In thông tin chi tiết của tác phẩm nghệ thuật ra console.
      * <p>

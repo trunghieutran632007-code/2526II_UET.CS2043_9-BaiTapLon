@@ -37,6 +37,20 @@ public class BidTransaction {
     }
 
     /**
+     * Constructor dùng cho DAO khi load từ DB — giữ nguyên transactionId và timestamp gốc.
+     * KHÔNG dùng cho code business thông thường.
+     */
+    public BidTransaction(String transactionId, Bidder bidder, double amount,
+                          boolean isAutoBid, String status, LocalDateTime timestamp) {
+        this.transactionId = transactionId;
+        this.bidder = bidder;
+        this.amount = amount;
+        this.isAutoBid = isAutoBid;
+        this.status = status;
+        this.timestamp = timestamp;
+    }
+
+    /**
      * Lấy số tiền đã đặt trong giao dịch này.
      * @return Số tiền đặt giá.
      */

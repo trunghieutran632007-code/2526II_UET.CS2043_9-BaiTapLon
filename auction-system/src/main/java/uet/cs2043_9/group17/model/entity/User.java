@@ -80,6 +80,16 @@ public abstract class User extends Entity {
      */
     public String getRole() { return role; }
 
+    /**
+     * Cập nhật vai trò của người dùng.
+     * <p>
+     * Chủ yếu dùng từ phía Admin (qua endpoint {@code POST /admin/users/{id}/role})
+     * để nâng/hạ quyền. Không validate giá trị — caller chịu trách nhiệm
+     * truyền đúng {@code "ADMIN"} / {@code "SELLER"} / {@code "BIDDER"}.
+     * </p>
+     *
+     * @param role vai trò mới
+     */
     public void setRole(String role) { this.role = role; }
 
     /**
