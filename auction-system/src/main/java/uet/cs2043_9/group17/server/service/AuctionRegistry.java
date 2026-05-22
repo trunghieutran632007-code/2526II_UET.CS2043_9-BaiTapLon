@@ -53,7 +53,7 @@ public class AuctionRegistry {
         return dao.findById(auctionId).map(a -> {
             attachObservers(a);
             cache.putIfAbsent(auctionId, a);
-            return cache.get(auctionId);
+            return cache.get(auctionId); //return cho LAMBDA
         });
     }
 

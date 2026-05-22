@@ -31,7 +31,7 @@ public class AuctionApi {
     private final AuctionDAO auctionDAO;
     private final ItemDAO itemDAO;
     private final UserDAO userDAO;
-    private final AuctionRegistry registry;
+    private final AuctionRegistry registry; //khi 2 request cùng hỏi 1 auction, sẽ cùng xử lý 1 obj auction trên RAM
     private final SessionManager sessions;
 
     /**
