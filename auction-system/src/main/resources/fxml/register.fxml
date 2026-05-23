@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.lang.String?>
 <?import javafx.collections.FXCollections?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -7,18 +8,22 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import java.lang.String?>
 
-<VBox alignment="CENTER"
-      prefWidth="480" prefHeight="600"
-      minWidth="480" minHeight="600"
-      spacing="14"
-      xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="uet.cs2043_9.group17.controller.RegisterController">
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.text.Text?>
+<?import javafx.scene.text.TextFlow?>
+<VBox alignment="CENTER" minHeight="600" minWidth="480" prefHeight="623.0" prefWidth="493.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.RegisterController">
 
-    <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
+    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+        <image>
+            <Image url="@/img/logo.png" />
+        </image>
+    </ImageView>
 
     <!-- Tiêu đề -->
     <Label style="-fx-font-size: 24px; -fx-font-weight: bold;" text="Auction System" />
@@ -32,11 +37,26 @@
     <TextField fx:id="txtUsername" maxWidth="Infinity" promptText="Nhập username..." />
     <!-- Email -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Email" />
-   <TextField fx:id="txtEmail" maxWidth="Infinity" promptText="Email" />
+    <TextField fx:id="txtEmail" maxWidth="Infinity" promptText="Email" />
 
-    <!-- Password -->
-    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Mật khẩu" />
-    <PasswordField fx:id="txtPassword" maxWidth="Infinity" promptText="Nhập mật khẩu..." />
+    <!-- Password Label -->
+    <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-padding-top: 8;" text="Mật khẩu" />
+
+    <!-- HBox chứa PasswordField + Button -->
+    <HBox alignment="CENTER" maxWidth="Infinity" prefHeight="40" spacing="0" style="-fx-border-color: #ddd;                   -fx-border-width: 1;                   -fx-border-radius: 4;                   -fx-padding: 0;                   -fx-background-color: white;">
+
+        <!-- PasswordField (chiếm chỗ) -->
+        <PasswordField fx:id="txtPassword" prefHeight="40" promptText="Nhập mật khẩu" style="-fx-padding: 8 10 8 10;                               -fx-font-size: 13px;                               -fx-border-width: 0;                               -fx-text-fill: #333;                               -fx-prompt-text-fill: #999;" HBox.hgrow="ALWAYS" />
+
+        <!-- TextField ẩn ban đầu (hiển thị mật khẩu) -->
+        <TextField fx:id="txtPasswordVisible" managed="false" prefHeight="40" promptText="Nhập mật khẩu" style="-fx-padding: 8 10 8 10;                           -fx-font-size: 13px;                           -fx-border-width: 0;                           -fx-text-fill: #333;                           -fx-prompt-text-fill: #999;" visible="false" HBox.hgrow="ALWAYS" />
+
+        <!-- Separator (đường dọc) -->
+        <Separator orientation="VERTICAL" prefHeight="30" style="-fx-padding: 5 0 5 0;                           -fx-opacity: 0.2;" />
+
+        <!-- Button Toggle (ban đầu ẩn) -->
+        <Button fx:id="btnTogglePassword" managed="false" prefHeight="40" prefWidth="40" style="-fx-padding: 0;                        -fx-font-size: 14px;                        -fx-background-color: white;                        -fx-border-width: 0;                        -fx-cursor: hand;                        -fx-focus-color: transparent;                        -fx-faint-focus-color: transparent;" text="👁️" visible="false" />
+    </HBox>
 
     <!-- Vai trò: chọn ngay lúc đăng ký, không cho đổi sau -->
     <Label alignment="CENTER_LEFT" maxWidth="Infinity" style="-fx-font-size: 13px;" text="Vai trò" />
@@ -51,10 +71,17 @@
 
     <!-- Thông báo lỗi -->
     <Label fx:id="lblError" maxWidth="Infinity" style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;" />
-
-    <!-- Nút đăng nhập -->
-    <Region prefHeight="6" />
     <Button fx:id="btnLogin" maxWidth="Infinity" onMouseClicked="#handleRegister" prefHeight="38" style="-fx-background-color: #2d6be4;                    -fx-text-fill: white;                    -fx-font-size: 14px;                    -fx-background-radius: 6;                    -fx-cursor: hand;" text="Đăng ký" />
+
+    <padding><Insets bottom="40" left="50" right="50" top="40" /></padding>
+    <!-- Đăng ký link -->
+    <TextFlow prefHeight="20.0">
+        <children>
+            <Text style="-fx-font-size: 12px;" text="hoặc " />
+            <Text onMouseClicked="#Login" style="-fx-fill: #2d6be4;                          -fx-font-weight: bold;                          -fx-cursor: hand;                          -fx-underline: true;                          -fx-font-size: 12px;" text="Đăng nhập" />
+            <Text style="-fx-font-size: 12px;" text=" nếu đã có tài khoản" />
+        </children>
+    </TextFlow>
 
     <!--            onAction="#handleLogin"-->
     <!--            style="-fx-background-color: #2d6be4;-->

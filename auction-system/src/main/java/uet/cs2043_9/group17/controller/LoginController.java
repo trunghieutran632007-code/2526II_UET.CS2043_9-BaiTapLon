@@ -52,7 +52,7 @@ public class LoginController {
      * @throws IOException nếu không thể tải file FXML đăng ký
      */
     public void Register(MouseEvent event) throws IOException {
-        root = FXMLLoader.load(getClass().getResource("/fxml/testing2.fxml"));
+        root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));;
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.setTitle("Auction System - Đăng ký");
         stage.setResizable(false);      // register là dialog: không cho resize

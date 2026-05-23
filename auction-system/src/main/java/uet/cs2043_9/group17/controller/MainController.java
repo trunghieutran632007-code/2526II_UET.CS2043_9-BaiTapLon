@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.AnchorPane;
 import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.model.entity.User;
@@ -53,6 +54,7 @@ public class MainController implements Initializable {
     @FXML private TableColumn<AuctionRow, String> colEndTime;
     @FXML private TableColumn<AuctionRow, String> colAction;
 
+    private AnchorPane scenePane;
     private User currentUser;
     private final ObservableList<AuctionRow> allRows = FXCollections.observableArrayList();
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -381,6 +383,15 @@ public class MainController implements Initializable {
      */
     @FXML
     private void handleLogout() throws IOException {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Xác nhận đăng xuất");
+        alert.setHeaderText("Bạn có chắc muốn đăng xuất?");
+        if (alert.showAndWait().get() == ButtonType.OK) {
+            ApiClient.getInstance().logout();  // gọi API logout để server hủy session
+        } else {
+            return; // hủy đăng xuất nếu người dùng chọn Cancel
+        }
+
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
         Stage stage  = (Stage) tableAuctions.getScene().getWindow();
 
