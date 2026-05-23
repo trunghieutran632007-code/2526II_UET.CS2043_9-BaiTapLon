@@ -67,7 +67,7 @@ public class ClientSession implements Runnable {
     }
 
     @Override
-    public void run() { //đọc từng dòng từ socket
+    public void run() { //đọc từng dòng từ
         try {
             String line;
             while ((line = in.readLine()) != null) {
@@ -89,7 +89,7 @@ public class ClientSession implements Runnable {
         if (msg == null) return;
 
         // Mọi message trước HELLO (trừ chính HELLO) đều bị từ chối
-        if (userId == null && !Protocol.HELLO.equals(msg.type())) {
+        if (userId == null && !Protocol.HELLO.equals(msg.type())) {// userId khác null <=> đã HELLO trước đó
             send(Protocol.encode(Protocol.ERROR, Protocol.ERR_NOT_HELLO,
                     "Cần gửi HELLO trước"));
             return;
@@ -117,7 +117,7 @@ public class ClientSession implements Runnable {
             return;
         }
         //Nếu token đúng, server gọi:
-        this.userId = claimedUid;
+        this.userId = claimedUid;//HELLO xong, gắn userId
         server.registerSession(this);
         send(Protocol.encode(Protocol.WELCOME, userId));
     }

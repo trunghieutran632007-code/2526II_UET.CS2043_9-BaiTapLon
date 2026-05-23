@@ -44,7 +44,7 @@ public class SocketServer {
     private final ExecutorService broadcastPool;
 
     /** Tập session đã xác thực (sau HELLO). */
-    private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
+    private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();//Cho phép nhiều thread thêm/xoá song song(không cần synchronized)
 
     private ServerSocket serverSocket;
     private Thread acceptThread;

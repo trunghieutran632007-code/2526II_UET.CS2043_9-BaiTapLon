@@ -64,7 +64,7 @@ public final class Protocol {
         if (trimmed.isEmpty()) return null;
 
         // -1 để giữ lại các field rỗng ở cuối (split mặc định bỏ trailing empty)
-        String[] parts = trimmed.split("\\|", -1);
+        String[] parts = trimmed.split("\\|", -1); //Không bỏ field rỗng ở cuối
         String type = parts[0];
         List<String> fields = new ArrayList<>(parts.length - 1);
         for (int i = 1; i < parts.length; i++) {
