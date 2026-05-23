@@ -12,6 +12,12 @@
 # tiếp — nhanh hơn nhiều so với chạy ./run-client.sh nhiều lần (mỗi lần đó
 # rebuild Maven mất ~5s).
 
+# Self-heal CRLF: nếu file này bị Git on Windows chuyển sang CRLF (autocrlf=true),
+# tự strip rồi exec lại. Tránh lỗi 'bad interpreter' và line continuation gãy.
+if LC_ALL=C grep -q $'\r' "$0" 2>/dev/null; then
+    tr -d '\r' < "$0" > "$0.tmp" && mv "$0.tmp" "$0" && chmod +x "$0" && exec "$0" "$@"
+fi
+
 set -e
 cd "$(dirname "$0")"
 
@@ -63,13 +69,40 @@ EOF
             ;;
 
         msys*|cygwin*|win32*)
-            # Windows (Git Bash): mở cmd.exe mới qua 'start'
-            # pwd -W trả về đường dẫn kiểu Windows (C:\...) cần thiết cho cmd.exe
-            local WIN_DIR
-            WIN_DIR="$(pwd -W 2>/dev/null || pwd)"
-            # MSYS_NO_PATHCONV ngăn Git Bash tự convert tham số chứa '/' sang Windows path
-            MSYS_NO_PATHCONV=1 cmd.exe //c start "Client $i" //D "$WIN_DIR" \
-                cmd.exe //k "java -cp \"$CLASSPATH\" uet.cs2043_9.group17.Launcher"
+            # Windows (Git Bash): sinh file .bat per client rồi mở qua 'start'.
+            # Cách này tránh được lỗi nested-quotes của 'cmd //c start cmd //k "..."'
+            # và đảm bảo CLASSPATH ở dạng Windows (C:\...) để Java đọc đúng,
+            # thay vì lẫn lộn /c/Users/... (Unix-style từ pwd) với C:\... (từ Maven).
+            local WIN_DIR WIN_CP BAT WIN_BAT p wp
+            WIN_DIR="$(cygpath -w "$PROJECT_DIR" 2>/dev/null || pwd -W 2>/dev/null || pwd)"
+
+            # Chuyển từng phần của CLASSPATH (đang dùng separator ';') sang Windows-style.
+            # Dùng cygpath -w cho từng entry; nếu không có cygpath thì giữ nguyên.
+            WIN_CP=""
+            local _IFS_SAVED="$IFS"
+            IFS=';'
+            for p in $CLASSPATH; do
+                [ -z "$p" ] && continue
+                wp="$(cygpath -w "$p" 2>/dev/null || echo "$p")"
+                WIN_CP="${WIN_CP:+$WIN_CP;}$wp"
+            done
+            IFS="$_IFS_SAVED"
+
+            BAT="target/client-$i.bat"
+            # Dùng CRLF cho .bat (Windows yêu cầu), sinh bằng printf để chắc ăn
+            {
+                printf '@echo off\r\n'
+                printf 'title Client %s\r\n' "$i"
+                printf 'cd /D "%s"\r\n' "$WIN_DIR"
+                printf 'java -cp "%s" uet.cs2043_9.group17.Launcher\r\n' "$WIN_CP"
+                # Chỉ pause khi java exit với mã lỗi — để xem traceback nếu crash
+                printf 'if errorlevel 1 pause\r\n'
+            } > "$BAT"
+
+            WIN_BAT="$(cygpath -w "$PROJECT_DIR/$BAT" 2>/dev/null || echo "$BAT")"
+            # start "" "<.bat>" — empty title là cần thiết vì start coi quoted string
+            # đầu tiên là tiêu đề cửa sổ
+            cmd.exe //c start "" "$WIN_BAT"
             ;;
 
         linux*)

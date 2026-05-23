@@ -6,6 +6,12 @@
 #   ./run-client.sh                  # nối tới server localhost:7070
 #   API_BASE=http://192.168.1.10:7070 ./run-client.sh   # nối tới server khác
 
+# Self-heal CRLF: nếu file này bị Git on Windows chuyển sang CRLF (autocrlf=true),
+# tự strip rồi exec lại. Tránh lỗi 'bad interpreter' và line continuation gãy.
+if LC_ALL=C grep -q $'\r' "$0" 2>/dev/null; then
+    tr -d '\r' < "$0" > "$0.tmp" && mv "$0.tmp" "$0" && chmod +x "$0" && exec "$0" "$@"
+fi
+
 cd "$(dirname "$0")" || exit 1
 
 echo "================================"
