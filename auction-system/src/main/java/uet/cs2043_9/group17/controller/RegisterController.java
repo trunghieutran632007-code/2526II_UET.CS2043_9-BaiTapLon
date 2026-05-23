@@ -7,10 +7,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import uet.cs2043_9.group17.client.net.ApiClient;
@@ -35,6 +32,10 @@ public class RegisterController {
     @FXML private Label lblError;
     @FXML private TextField txtEmail;
     @FXML private ComboBox<String> cmbRole;
+    @FXML private TextField txtPasswordVisible;
+    @FXML private Button btnTogglePassword;
+
+    private boolean isPasswordVisible = false;
 
     private Stage stage;
     private Parent root;
@@ -64,6 +65,14 @@ public class RegisterController {
 
         if (username.isEmpty() || password.isEmpty() || email.isEmpty()) {
             showError("Vui lòng nhập đầy đủ thông tin!");
+            return;
+        }
+        if (!email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            showError("Email không hợp lệ!");
+            return;
+        }
+        if (password.length() < 6) {
+            showError("Mật khẩu phải có ít nhất 6 ký tự!");
             return;
         }
         if (role == null || (!"BIDDER".equals(role) && !"SELLER".equals(role))) {
@@ -132,5 +141,57 @@ public class RegisterController {
     private void showError(String msg) {
         lblError.setStyle("-fx-text-fill: #e74c3c; -fx-font-size: 12px;");
         lblError.setText(msg);
+    }
+
+    @FXML
+    public void initialize() {
+        // ⭐ QUAN TRỌNG: Xóa listener cũ, set OnAction trực tiếp
+        btnTogglePassword.setOnAction(event -> handleTogglePassword());
+
+        // Khi người dùng nhập vào PasswordField → hiển thị button
+        txtPassword.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.isEmpty()) {
+                // Xóa hết → ẩn button + reset
+                btnTogglePassword.setVisible(false);
+                btnTogglePassword.setManaged(false);
+                isPasswordVisible = false;
+                txtPassword.setVisible(true);
+                txtPassword.setManaged(true);
+                txtPasswordVisible.setVisible(false);
+                txtPasswordVisible.setManaged(false);
+                btnTogglePassword.setText("👁️");
+            } else {
+                // Có ký tự → hiển thị button
+                btnTogglePassword.setVisible(true);
+                btnTogglePassword.setManaged(true);
+            }
+        });
+    }
+
+    @FXML
+    private void handleTogglePassword() {
+        if (isPasswordVisible) {
+            // Ẩn mật khẩu (hiển thị password dots)
+            txtPassword.setVisible(true);
+            txtPassword.setManaged(true);
+            txtPasswordVisible.setVisible(false);
+            txtPasswordVisible.setManaged(false);
+            btnTogglePassword.setText("👁️");
+            isPasswordVisible = false;
+        } else {
+            // Hiển thị mật khẩu (hiển thị text rõ)
+            txtPasswordVisible.setText(txtPassword.getText());
+            txtPassword.setVisible(false);
+            txtPassword.setManaged(false);
+            txtPasswordVisible.setVisible(true);
+            txtPasswordVisible.setManaged(true);
+            btnTogglePassword.setText("🙈");
+            isPasswordVisible = true;
+
+            // Đồng bộ: khi nhập vào TextField → cập nhật PasswordField
+            txtPasswordVisible.textProperty().addListener((obs, oldVal, newVal) -> {
+                txtPassword.setText(newVal);
+            });
+        }
     }
 }

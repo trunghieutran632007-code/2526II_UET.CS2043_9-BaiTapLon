@@ -4,11 +4,13 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 import java.time.LocalDateTime;
+
 
 /**
  * Lớp khởi chạy chính của ứng dụng đấu giá.
@@ -50,7 +52,9 @@ public class Main extends Application {
      */
     @Override
     public void start(Stage stage) throws Exception {
-        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
+        Image icon = new Image(getClass().getResourceAsStream("/img/logo.png"));
+        stage.getIcons().add(icon);
+        Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));;
         stage.setScene(new Scene(root));
         stage.setTitle("Auction System - Đăng nhập");
         stage.setResizable(false);      // login là dialog: không cho resize

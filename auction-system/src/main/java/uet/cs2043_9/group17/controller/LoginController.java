@@ -2,12 +2,14 @@
 package uet.cs2043_9.group17.controller;
 
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -35,6 +37,10 @@ public class LoginController {
     @FXML private TextField txtUsername;
     @FXML private PasswordField txtPassword;
     @FXML private Label lblError;
+    @FXML private TextField txtPasswordVisible;
+    @FXML private Button btnTogglePassword;
+
+    private boolean isPasswordVisible = false;
 
     private Stage stage;
     private Parent root;
@@ -46,7 +52,7 @@ public class LoginController {
      * @throws IOException nếu không thể tải file FXML đăng ký
      */
     public void Register(MouseEvent event) throws IOException {
-        root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));
+        root = FXMLLoader.load(getClass().getResource("/fxml/register.fxml"));;
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.setTitle("Auction System - Đăng ký");
         stage.setResizable(false);      // register là dialog: không cho resize
@@ -74,7 +80,7 @@ public class LoginController {
     @FXML
     private void handleLogin() throws IOException {
         String username = txtUsername.getText().trim();
-        String password = txtPassword.getText().trim();
+        String password = isPasswordVisible ? txtPasswordVisible.getText() : txtPassword.getText();
 
         if (username.isEmpty() || password.isEmpty()) {
             showError("Vui lòng nhập đầy đủ thông tin!");
@@ -154,5 +160,56 @@ public class LoginController {
             stage.setHeight(bounds.getHeight());
             stage.setMaximized(true);
         });
+    }
+    @FXML
+    public void initialize() {
+        // ⭐ QUAN TRỌNG: Xóa listener cũ, set OnAction trực tiếp
+        btnTogglePassword.setOnAction(event -> handleTogglePassword());
+
+        // Khi người dùng nhập vào PasswordField → hiển thị button
+        txtPassword.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal.isEmpty()) {
+                // Xóa hết → ẩn button + reset
+                btnTogglePassword.setVisible(false);
+                btnTogglePassword.setManaged(false);
+                isPasswordVisible = false;
+                txtPassword.setVisible(true);
+                txtPassword.setManaged(true);
+                txtPasswordVisible.setVisible(false);
+                txtPasswordVisible.setManaged(false);
+                btnTogglePassword.setText("👁️");
+            } else {
+                // Có ký tự → hiển thị button
+                btnTogglePassword.setVisible(true);
+                btnTogglePassword.setManaged(true);
+            }
+        });
+    }
+
+    @FXML
+    private void handleTogglePassword() {
+        if (isPasswordVisible) {
+            // Ẩn mật khẩu (hiển thị password dots)
+            txtPassword.setVisible(true);
+            txtPassword.setManaged(true);
+            txtPasswordVisible.setVisible(false);
+            txtPasswordVisible.setManaged(false);
+            btnTogglePassword.setText("👁️");
+            isPasswordVisible = false;
+        } else {
+            // Hiển thị mật khẩu (hiển thị text rõ)
+            txtPasswordVisible.setText(txtPassword.getText());
+            txtPassword.setVisible(false);
+            txtPassword.setManaged(false);
+            txtPasswordVisible.setVisible(true);
+            txtPasswordVisible.setManaged(true);
+            btnTogglePassword.setText("🙈");
+            isPasswordVisible = true;
+
+            // Đồng bộ: khi nhập vào TextField → cập nhật PasswordField
+            txtPasswordVisible.textProperty().addListener((obs, oldVal, newVal) -> {
+                txtPassword.setText(newVal);
+            });
+        }
     }
 }
