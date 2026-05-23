@@ -49,7 +49,7 @@ public class AuthApi {
      * @param rest {@link RestServer} dùng chung
      */
     public void register(RestServer rest) {
-        rest.post("/auth/login",    this::login);
+        rest.post("/auth/login",    this::login); // this ở đây trỏ vào instance AuthApi được new ở ServerMain
         rest.post("/auth/register", this::registerUser);
         rest.post("/auth/logout",   this::logout);
     }
