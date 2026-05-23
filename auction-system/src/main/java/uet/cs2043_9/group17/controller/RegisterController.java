@@ -66,6 +66,14 @@ public class RegisterController {
             showError("Vui lòng nhập đầy đủ thông tin!");
             return;
         }
+        if (!email.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            showError("Email không hợp lệ!");
+            return;
+        }
+        if (password.length() < 6) {
+            showError("Mật khẩu phải có ít nhất 6 ký tự!");
+            return;
+        }
         if (role == null || (!"BIDDER".equals(role) && !"SELLER".equals(role))) {
             showError("Vui lòng chọn vai trò BIDDER hoặc SELLER.");
             return;

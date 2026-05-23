@@ -5,6 +5,10 @@
 
 <?import javafx.scene.text.TextFlow?>
 <?import javafx.scene.text.Text?>
+
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
+
 <VBox alignment="CENTER"
       spacing="14"
       prefWidth="380" prefHeight="420"
@@ -13,6 +17,13 @@
       fx:controller="uet.cs2043_9.group17.controller.LoginController">
 
     <padding><Insets top="40" bottom="40" left="50" right="50"/></padding>
+
+    <!-- Logo -->
+    <ImageView fitWidth="80" fitHeight="80" preserveRatio="true">
+        <image>
+            <Image url="@/img/logo.png"/>
+        </image>
+    </ImageView>
 
     <!-- Tiêu đề -->
     <Label text="Auction System"
@@ -35,10 +46,63 @@
     <Label text="Mật khẩu" alignment="CENTER_LEFT"
            maxWidth="Infinity"
            style="-fx-font-size: 13px;"/>
-    <PasswordField fx:id="txtPassword"
-                   promptText="Nhập mật khẩu..."
-                   maxWidth="Infinity"/>
 
+    <!-- HBox chứa PasswordField + Button -->
+    <HBox spacing="0"
+          maxWidth="Infinity"
+          prefHeight="40"
+          style="-fx-border-color: #ddd;
+                  -fx-border-width: 1;
+                  -fx-border-radius: 4;
+                  -fx-padding: 0;
+                  -fx-background-color: white;
+                  -fx-alignment: CENTER;">
+
+        <!-- PasswordField (chiếm chỗ) -->
+        <PasswordField fx:id="txtPassword"
+                       promptText="Nhập mật khẩu"
+                       HBox.hgrow="ALWAYS"
+                       prefHeight="40"
+                       style="-fx-padding: 8 10 8 10;
+                             -fx-font-size: 13px;
+                             -fx-border-width: 0;
+                             -fx-text-fill: #333;
+                             -fx-control-inner-background: white;"/>
+
+        <!-- TextField ẩn ban đầu (hiển thị mật khẩu) -->
+        <TextField fx:id="txtPasswordVisible"
+                   promptText="Nhập mật khẩu"
+                   HBox.hgrow="ALWAYS"
+                   prefHeight="40"
+                   visible="false"
+                   managed="false"
+                   style="-fx-padding: 8 10 8 10;
+                         -fx-font-size: 13px;
+                         -fx-border-width: 0;
+                         -fx-text-fill: #333;
+                         -fx-control-inner-background: white;"/>
+
+        <!-- Separator (đường dọc) -->
+        <Separator orientation="VERTICAL"
+                   prefHeight="30"
+                   style="-fx-padding: 5 0 5 0;
+                          -fx-opacity: 0.2;"/>
+
+        <!-- Button Toggle (ban đầu ẩn) -->
+        <Button fx:id="btnTogglePassword"
+                text="👁️"
+                visible="false"
+                managed="false"
+                prefWidth="40"
+                prefHeight="40"
+                style="-fx-padding: 0;
+                      -fx-font-size: 14px;
+                      -fx-background-color: white;
+                      -fx-border-width: 0;
+                      -fx-cursor: hand;
+                      -fx-focus-color: transparent;
+                      -fx-faint-focus-color: transparent;"/>
+    </HBox>
     <!-- Thông báo lỗi -->
     <Label fx:id="lblError"
            text=""
