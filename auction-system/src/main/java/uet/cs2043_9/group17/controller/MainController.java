@@ -12,11 +12,13 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.VBox;
 import uet.cs2043_9.group17.client.net.ApiClient;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.model.entity.User;
 import uet.cs2043_9.group17.server.util.Dto;
 import javafx.stage.Stage;
+import javafx.scene.layout.FlowPane;
 
 import java.io.IOException;
 import java.net.URL;
@@ -44,6 +46,7 @@ public class MainController implements Initializable {
     @FXML private Button btnMyItems;
     @FXML private Button btnAdminDashboard;
 
+    @FXML private FlowPane gridAuctions;
     @FXML private TableView<AuctionRow> tableAuctions;
     @FXML private TableColumn<AuctionRow, String> colId;
     @FXML private TableColumn<AuctionRow, String> colImage;
@@ -70,9 +73,113 @@ public class MainController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        setupTable();
+        //setupTable();
         setupStatusFilter();
         loadAuctions();
+    }
+
+    /**     * Tải danh sách phiên đấu giá vào FlowPane dạng card.     */
+    private void loadAuctions() {
+        allRows.clear();
+        gridAuctions.getChildren().clear();  // ← Xóa card cũ
+
+        try {
+            java.util.List<Dto.AuctionSummaryDto> list = ApiClient.getInstance().listAuctions();
+            for (Dto.AuctionSummaryDto a : list) {
+                AuctionRow row = new AuctionRow(
+                        a.auctionId(),
+                        a.itemName() != null ? a.itemName() : "(?)",
+                        a.imageUrl(),
+                        a.currentPrice(),
+                        a.currentPrice(),
+                        a.status() != null ? a.status() : AuctionStatus.OPEN,
+                        a.endTime() != null ? a.endTime() : LocalDateTime.now()
+                );
+                allRows.add(row);
+                addCardToGrid(row);  // ← Thêm card vào FlowPane
+            }
+            lblStatus.setText("Đã tải " + allRows.size() + " phiên đấu giá từ server");
+        } catch (ApiClient.ApiException e) {
+            String msg = "NETWORK".equals(e.code())
+                    ? "Không kết nối được server (http://localhost:7070). Hãy chạy ./run-server.sh trước."
+                    : "Lỗi tải danh sách phiên: " + e.getMessage();
+            lblStatus.setText(msg);
+        }
+    }
+
+    /**     * Thêm 1 card vào FlowPane.     */
+    private void addCardToGrid(AuctionRow row) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/card.fxml"));
+            VBox card = loader.load();
+
+            // ✅ Gán dữ liệu vào card
+            CardController cardCtrl = loader.getController();
+            if (cardCtrl != null) {
+                cardCtrl.setData(row, this);  // `this` để callback handleViewAuction
+            }
+
+            gridAuctions.getChildren().add(card);
+        } catch (IOException e) {
+            System.err.println("Lỗi load card.fxml: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**     * Xử lý tìm kiếm (giữ nguyên logic, nhưng cập nhật FlowPane).     */
+    @FXML
+    private void handleSearch() {
+        String keyword = txtSearch.getText().trim().toLowerCase();
+        String filter = cmbStatus.getValue();
+
+        gridAuctions.getChildren().clear();
+
+        for (AuctionRow row : allRows) {
+            boolean matchName = keyword.isEmpty() || row.itemName().toLowerCase().contains(keyword);
+            boolean matchStatus = filter.equals("Tất cả") || row.status().name().equals(filter);
+
+            if (matchName && matchStatus) {
+                addCardToGrid(row);
+            }
+        }
+
+        lblStatus.setText("Tìm thấy " + gridAuctions.getChildren().size() + " kết quả");
+    }
+
+    /**     * Reset lọc (giữ nguyên logic).     */
+    @FXML
+    private void handleReset() {
+        txtSearch.clear();
+        cmbStatus.setValue("Tất cả");
+        loadAuctions();
+    }
+
+    // ...existing methods: handleCreate(), handleMyItems(), handleLogout(), etc... giữ nguyên
+
+    /**     * Xử lý khi nhấn "Xem chi tiết" trên card.     */
+    public void handleViewAuction(AuctionRow row) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/auction-detail.fxml"));
+            Parent root = loader.load();
+
+            AuctionDetailController detailCtrl = loader.getController();
+            detailCtrl.setCurrentUser(currentUser);
+            detailCtrl.setAuctionId(row.auctionId());
+
+            Stage stage = (Stage) gridAuctions.getScene().getWindow();
+            stage.setTitle("Auction System - Chi tiết phiên " + row.auctionId());
+            stage.setResizable(true);
+
+            if (stage.isFullScreen() || stage.isMaximized()) {
+                stage.getScene().setRoot(root);
+            } else {
+                stage.setScene(new Scene(root));
+                stage.sizeToScene();
+                stage.centerOnScreen();
+            }
+        } catch (IOException e) {
+            lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
+        }
     }
 
     /**
@@ -187,7 +294,7 @@ public class MainController implements Initializable {
      * sẽ được thay thế bằng truy vấn cơ sở dữ liệu trong tương lai.
      * </p>
      */
-    private void loadAuctions() {
+    /*private void loadAuctions() {
         allRows.clear();
         try {
             java.util.List<Dto.AuctionSummaryDto> list = ApiClient.getInstance().listAuctions();
@@ -209,12 +316,12 @@ public class MainController implements Initializable {
                     : "Lỗi tải danh sách phiên: " + e.getMessage();
             lblStatus.setText(msg);
         }
-    }
+    }*/
 
     /**
      * Xử lý tìm kiếm phiên đấu giá theo từ khóa và trạng thái.
      */
-    @FXML
+    /*@FXML
     private void handleSearch() {
         String keyword = txtSearch.getText().trim().toLowerCase();
         String filter  = cmbStatus.getValue();
@@ -227,20 +334,20 @@ public class MainController implements Initializable {
 
         tableAuctions.setItems(result);
         lblStatus.setText("Tìm thấy " + result.size() + " kết quả");
-    }
+    }*/
 
     /**
      * Đặt lại bộ lọc tìm kiếm VÀ fetch lại danh sách từ server (REST GET /auctions),
      * để user thấy phiên đấu giá mới do Seller khác vừa tạo.
      */
-    @FXML
-    private void handleReset() {
+    //@FXML
+    /*private void handleReset() {
         txtSearch.clear();
         cmbStatus.setValue("Tất cả");
         loadAuctions();                       // fetch lại từ server, không chỉ reset filter local
         tableAuctions.setItems(allRows);
     }
-
+    */
     /**
      * Mở form tạo phiên đấu giá mới (dành cho Seller).
      * <p>
@@ -317,7 +424,7 @@ public class MainController implements Initializable {
      *
      * @param row hàng dữ liệu {@link AuctionRow} của phiên đấu giá được chọn
      */
-    private void handleViewAuction(AuctionRow row) {
+    /*private void handleViewAuction(AuctionRow row) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/auction-detail.fxml"));
             Parent root = loader.load();
@@ -343,7 +450,7 @@ public class MainController implements Initializable {
             lblStatus.setText("Không mở được màn hình chi tiết: " + e.getMessage());
         }
     }
-
+    */
     /**
      * Mở trang quản trị viên (chỉ hiện cho tài khoản có role ADMIN).
      * <p>

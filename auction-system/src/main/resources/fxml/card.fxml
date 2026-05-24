@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
+
+<VBox spacing="8" style="-fx-border-color: #ddd;
+                        -fx-border-width: 1;
+                        -fx-border-radius: 8;
+                        -fx-background-color: white;
+                        -fx-background-radius: 8;
+                        -fx-padding: 12;
+                        -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 4, 0, 0, 2);"
+      xmlns="http://javafx.com/javafx/8"
+      xmlns:fx="http://javafx.com/fxml">
+
+    <!-- Ảnh sản phẩm -->
+    <ImageView fx:id="imgProduct" fitWidth="180" fitHeight="120"
+              preserveRatio="false"
+              style="-fx-border-radius: 6;"/>
+
+    <!-- Badge (Auction logo) -->
+    <Label text="🏆" style="-fx-font-size: 20px;"/>
+
+    <!-- Tên vật phẩm -->
+    <Label fx:id="lblItemName" text="Tên vật phẩm..."
+           wrapText="true"
+           style="-fx-font-size: 13px; -fx-font-weight: bold;"/>
+
+    <!-- Description (optional) -->
+    <Label fx:id="lblDescription" text="Mô tả ngắn..."
+           wrapText="true"
+           style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+
+    <!-- Giá khởi điểm -->
+    <HBox spacing="6">
+        <Label text="💰 Giá khởi:" style="-fx-font-size: 11px;"/>
+        <Label fx:id="lblStartPrice" text="82.200.000 đ"
+              style="-fx-font-size: 11px; -fx-text-fill: #e74c3c; -fx-font-weight: bold;"/>
+    </HBox>
+
+    <!-- Thời gian đấu giá -->
+    <HBox spacing="6">
+        <Label text="⏱️ Thời gian:" style="-fx-font-size: 11px;"/>
+        <Label fx:id="lblAuctionTime" text="28/05/2026 09:00 - 09:30"
+              style="-fx-font-size: 11px;"/>
+    </HBox>
+
+    <!-- Countdown -->
+    <HBox spacing="6">
+        <Label text="⏰ Còn lại:" style="-fx-font-size: 11px;"/>
+        <Label fx:id="lblCountdown" text="1 ngày 2 giờ 22 phút"
+              style="-fx-font-size: 11px; -fx-text-fill: #e67e22; -fx-font-weight: bold;"/>
+    </HBox>
+
+    <!-- Nút View Detail -->
+    <Button fx:id="btnViewDetail" text="Xem chi tiết"
+           style="-fx-background-color: #2d6be4;
+                  -fx-text-fill: white;
+                  -fx-font-size: 12px;
+                  -fx-padding: 8;
+                  -fx-cursor: hand;
+                  -fx-background-radius: 4;"
+           maxWidth="Infinity"/>
+</VBox>
