@@ -308,7 +308,7 @@ public class AdminController implements Initializable {
                 auctionRows.add(new AuctionRow(
                         d.auctionId(),
                         d.itemName() == null ? "(chưa gán)" : d.itemName(),
-                        d.currentLeaderUsername() == null ? "—" : d.currentLeaderUsername(),
+                        d.sellerUsername() == null ? "—" : d.sellerUsername(),
                         d.currentPrice(),
                         d.status() == null ? AuctionStatus.OPEN : d.status(),
                         d.endTime(),
@@ -335,11 +335,12 @@ public class AdminController implements Initializable {
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isEmpty() || result.get() != ButtonType.OK) return;
 
-        // Gọi REST POST /auctions/{id}/close — server sẽ chạy Auction.close() (đẩy status
-        // sang CANCELED nếu giá chưa đạt reservePrice, hoặc FINISHED nếu đã có winner),
-        // persist xuống DB, và broadcast AUCTION_CLOSED qua socket.
+        // Gọi REST POST /auctions/{id}/cancel — endpoint Admin riêng, server gọi
+        // Auction.forceCancel() ép status = CANCELED bất kể đã có winner hay chưa,
+        // persist xuống DB và broadcast qua socket. Khác với /close (có thể chốt
+        // FINISHED nếu giá đã đạt reserve).
         try {
-            ApiClient.getInstance().closeAuction(row.auctionId());
+            ApiClient.getInstance().cancelAuction(row.auctionId());
         } catch (ApiClient.ApiException e) {
             lblStatus.setText("Không huỷ được phiên: " + e.getMessage());
             return;

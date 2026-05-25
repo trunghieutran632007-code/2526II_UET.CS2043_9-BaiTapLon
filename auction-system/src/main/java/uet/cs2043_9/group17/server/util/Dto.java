@@ -122,17 +122,19 @@ public final class Dto {
                                     String imageUrl,
                                     double currentPrice, AuctionStatus status,
                                     LocalDateTime startTime, LocalDateTime endTime,
+                                    String sellerUsername,
                                     String currentLeaderUsername, int bidCount) {
         public static AuctionSummaryDto of(Auction a) {
             if (a == null) return null;
             String itemName = a.getItem() != null ? a.getItem().getName() : "(?)";
             String cat = a.getItem() != null ? a.getItem().getCategory() : "";
             String img = a.getItem() != null ? a.getItem().getImageUrl() : null;
+            String seller = a.getSeller() != null ? a.getSeller().getUsername() : null;
             String leader = a.getCurrentLeader() != null ? a.getCurrentLeader().getUsername() : null;
             int count = a.getBids() == null ? 0 : a.getBids().size();
             return new AuctionSummaryDto(a.getAuctionId(), itemName, cat, img,
                     a.getCurrentPrice(), a.getStatus(), a.getStartTime(), a.getEndTime(),
-                    leader, count);
+                    seller, leader, count);
         }
     }
 

@@ -261,6 +261,24 @@ public class ApiClient {
         return post("/auctions/" + urlEnc(auctionId) + "/close", null, Dto.AuctionDetailDto.class);
     }
 
+    /**
+     * Huỷ cưỡng bức một phiên đấu giá ({@code POST /auctions/{id}/cancel}).
+     * <p>
+     * Khác với {@link #closeAuction} (có thể chốt winner nếu giá đã đạt reserve),
+     * endpoint này <b>luôn</b> đưa phiên về trạng thái {@code CANCELED}. Chỉ Admin
+     * được gọi — Seller chủ phiên không có quyền. Dùng khi cần huỷ phiên do vi
+     * phạm/gian lận, kể cả khi đã có người dẫn đầu hợp lệ.
+     * </p>
+     *
+     * @param auctionId mã phiên cần huỷ
+     * @return {@link Dto.AuctionDetailDto} cập nhật với status = CANCELED
+     * @throws ApiException nếu không phải Admin, phiên không tồn tại,
+     *                      hoặc phiên đã PAID/CANCELED (409 CONFLICT)
+     */
+    public Dto.AuctionDetailDto cancelAuction(String auctionId) throws ApiException {
+        return post("/auctions/" + urlEnc(auctionId) + "/cancel", null, Dto.AuctionDetailDto.class);
+    }
+
     // ===== BIDS =====
 
     /**

@@ -215,6 +215,33 @@ public class Auction implements Subject {
      * cùng lúc scheduler đang đóng phiên).
      * </p>
      */
+    /**
+     * Huỷ phiên cưỡng bức bởi Admin — luôn đưa status về {@link AuctionStatus#CANCELED}
+     * bất kể đã có người dẫn đầu hay chưa.
+     * <p>
+     * Khác với {@link #close()} (chốt winner nếu đã đạt {@code reservePrice}),
+     * method này dành cho trường hợp Admin can thiệp khi phát hiện gian lận
+     * hoặc vi phạm chính sách: kết quả phải là CANCELED, không bao giờ FINISHED.
+     * Không cho phép huỷ nếu phiên đã {@code PAID} (đã thanh toán xong) hoặc
+     * đã {@code CANCELED} sẵn.
+     * </p>
+     *
+     * @return {@code true} nếu trạng thái thực sự được đổi sang CANCELED;
+     *         {@code false} nếu phiên đã PAID/CANCELED nên không thể huỷ thêm.
+     */
+    public synchronized boolean forceCancel() {
+        if (this.status == AuctionStatus.PAID || this.status == AuctionStatus.CANCELED) {
+            return false;
+        }
+        if (closeTask != null) {
+            closeTask.cancel(false);
+            closeTask = null;
+        }
+        this.status = AuctionStatus.CANCELED;
+        notifyObservers();
+        return true;
+    }
+
     public synchronized void close() {
         if (this.status == AuctionStatus.RUNNING) {
             // Nếu có người dẫn đầu và mức giá hiện tại >= giá sàn ẩn
