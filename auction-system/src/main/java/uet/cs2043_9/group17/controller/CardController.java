@@ -7,6 +7,11 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import uet.cs2043_9.group17.model.entity.AuctionStatus;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -77,21 +82,93 @@ public class CardController {
         imgProduct.setImage(null);
         setPlaceholderVisible(true);
 
-        if (url == null || url.isBlank()) {
+        String source = normalizeImageSource(url);
+        if (source == null) {
             return;
         }
 
-        Image image = new Image(url, 520, 320, true, true, true);
-        image.errorProperty().addListener((obs, wasError, isError) -> {
-            if (isError) {
-                imgProduct.setImage(null);
-                setPlaceholderVisible(true);
-            }
-        });
+        try {
+            Image image = new Image(source, 520, 320, true, true, true);
+            image.errorProperty().addListener((obs, wasError, isError) -> {
+                if (isError) {
+                    imgProduct.setImage(null);
+                    setPlaceholderVisible(true);
+                }
+            });
 
-        if (!image.isError()) {
-            imgProduct.setImage(image);
-            setPlaceholderVisible(false);
+            if (!image.isError()) {
+                imgProduct.setImage(image);
+                setPlaceholderVisible(false);
+            }
+        } catch (IllegalArgumentException ex) {
+            imgProduct.setImage(null);
+            setPlaceholderVisible(true);
+        }
+    }
+
+    /**
+     * Chuẩn hóa nguồn ảnh đầu vào về dạng mà {@link Image} chấp nhận được.
+     * <p>
+     * Constructor {@code new Image(String)} của JavaFX chỉ hiểu URL hợp lệ
+     * hoặc đường dẫn classpath. Tuy nhiên dữ liệu cũ trong DB có thể lưu đường
+     * dẫn file thuần (vd: {@code /Users/.../photo.png} trên macOS hoặc
+     * {@code C:\Users\...\photo.png} trên Windows). Hàm này thử lần lượt:
+     * </p>
+     * <ol>
+     *   <li>Nếu đã có scheme (http, https, file, jar, ...) → trả về nguyên giá trị.</li>
+     *   <li>Nếu là đường dẫn file tồn tại trên ổ cứng → đổi sang {@code file:} URI.</li>
+     *   <li>Nếu là tài nguyên trong classpath → lấy URL của resource.</li>
+     *   <li>Không khớp dạng nào → trả {@code null} để hiển thị placeholder.</li>
+     * </ol>
+     *
+     * @param rawUrl chuỗi nguồn ảnh đầu vào, có thể {@code null}
+     * @return chuỗi đã chuẩn hóa để truyền cho {@link Image}, hoặc {@code null}
+     *         nếu không xác định được nguồn hợp lệ
+     */
+    private String normalizeImageSource(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            return null;
+        }
+
+        String value = rawUrl.trim();
+        if (hasUriScheme(value)) {
+            return value;
+        }
+
+        try {
+            Path path = Path.of(value);
+            if (path.toFile().exists()) {
+                return path.toUri().toString();
+            }
+        } catch (InvalidPathException ignored) {
+            // Không phải đường dẫn file hợp lệ trên hệ điều hành hiện tại.
+        }
+
+        URL resource = getClass().getResource(value.startsWith("/") ? value : "/" + value);
+        return resource == null ? null : resource.toExternalForm();
+    }
+
+    /**
+     * Kiểm tra một chuỗi đã có scheme URI (như {@code http://}, {@code file://})
+     * hay chưa, dùng để quyết định có cần chuyển đổi sang file URI.
+     * <p>
+     * <b>Lưu ý:</b> đường dẫn Windows kiểu {@code C:\Users\foo\photo.png} bị
+     * {@link URI} hiểu nhầm là có scheme {@code "C"} (1 ký tự — đúng là drive
+     * letter, không phải scheme thật). Vì vậy chỉ coi là scheme khi độ dài
+     * lớn hơn 1 ký tự — đảm bảo nhánh fallback file vẫn được áp dụng cho
+     * Windows path.
+     * </p>
+     *
+     * @param value chuỗi cần kiểm tra
+     * @return {@code true} nếu có scheme hợp lệ (dài hơn 1 ký tự)
+     */
+    private boolean hasUriScheme(String value) {
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme();
+            return scheme != null && scheme.length() > 1;
+        } catch (URISyntaxException ex) {
+            return false;
         }
     }
 
