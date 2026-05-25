@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="uet.cs2043_9.group17.controller.CardController"
+      spacing="10"
+      prefWidth="258" minWidth="258" maxWidth="258"
+      style="-fx-background-color: white;
+             -fx-background-radius: 8;
+             -fx-border-color: #dfe3e8;
+             -fx-border-radius: 8;
+             -fx-padding: 12;
+             -fx-effect: dropshadow(gaussian, rgba(17,24,39,0.10), 10, 0, 0, 3);">
+
+    <StackPane prefHeight="150" minHeight="150" maxHeight="150"
+               style="-fx-background-color: #eef2f7; -fx-background-radius: 6;">
+        <Label fx:id="lblImagePlaceholder" text="Không có ảnh"
+               style="-fx-text-fill: #8792a2; -fx-font-size: 12px;"/>
+        <ImageView fx:id="imgProduct"
+                   fitWidth="234" fitHeight="150"
+                   preserveRatio="true"
+                   smooth="true"/>
+    </StackPane>
+
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <Label fx:id="lblStatus" text="Đang chạy"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblBidCount" text="0 lượt đặt giá"
+               style="-fx-text-fill: #6b7280; -fx-font-size: 11px;"/>
+    </HBox>
+
+    <Label fx:id="lblItemName" text="Tên vật phẩm"
+           wrapText="true"
+           maxWidth="234"
+           style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #111827;"/>
+
+    <Label fx:id="lblCategory" text="Danh mục"
+           wrapText="true"
+           maxWidth="234"
+           style="-fx-font-size: 12px; -fx-text-fill: #6b7280;"/>
+
+    <VBox spacing="5">
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Giá hiện tại"
+                   style="-fx-font-size: 11px; -fx-text-fill: #6b7280;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblCurrentPrice" text="0 đ"
+                   style="-fx-font-size: 13px; -fx-text-fill: #b91c1c; -fx-font-weight: bold;"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Thời gian"
+                   style="-fx-font-size: 11px; -fx-text-fill: #6b7280;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblAuctionTime" text="Chưa có lịch"
+                   wrapText="true"
+                   maxWidth="150"
+                   style="-fx-font-size: 11px; -fx-text-fill: #374151;"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="Còn lại"
+                   style="-fx-font-size: 11px; -fx-text-fill: #6b7280;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblCountdown" text="Chưa xác định"
+                   style="-fx-font-size: 11px; -fx-text-fill: #c2410c; -fx-font-weight: bold;"/>
+        </HBox>
+    </VBox>
+
+    <Label fx:id="lblLeader" text="Chưa có người dẫn đầu"
+           wrapText="true"
+           maxWidth="234"
+           style="-fx-font-size: 11px; -fx-text-fill: #4b5563;"/>
+
+    <Button fx:id="btnViewDetail" text="Xem chi tiết"
+            maxWidth="Infinity"
+            style="-fx-background-color: #1f4fd8;
+                   -fx-text-fill: white;
+                   -fx-font-size: 12px;
+                   -fx-padding: 8;
+                   -fx-cursor: hand;
+                   -fx-background-radius: 4;"/>
+</VBox>
