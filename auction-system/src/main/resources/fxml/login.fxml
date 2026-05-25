@@ -13,7 +13,7 @@
 <?import javafx.scene.text.Text?>
 <?import javafx.scene.text.TextFlow?>
 
-<VBox alignment="CENTER" minHeight="480" minWidth="380" prefHeight="556.0" prefWidth="457.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.controller.LoginController">
+<VBox alignment="CENTER" minHeight="480" minWidth="380" prefHeight="556.0" prefWidth="457.0" spacing="14" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uet.cs2043_9.group17.client.controller.LoginController">
 
     <padding><Insets bottom="30" left="50" right="50" top="30" /></padding>
 

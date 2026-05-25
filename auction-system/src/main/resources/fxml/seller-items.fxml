@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="uet.cs2043_9.group17.controller.SellerItemsController"
+            fx:controller="uet.cs2043_9.group17.client.controller.SellerItemsController"
             prefWidth="1000" prefHeight="640"
             minWidth="900" minHeight="600">
 

@@ -144,7 +144,7 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>uet.cs2043_9.group17.Launcher</mainClass>
+                                    <mainClass>uet.cs2043_9.group17.client.Launcher</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>
