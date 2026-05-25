@@ -12,6 +12,7 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>21.0.6</javafx.version>
     </properties>
 
     <dependencies>
@@ -39,16 +40,23 @@
             <version>5.10.0</version>
             <scope>test</scope>
         </dependency>
-        <!-- JavaFX -->
+        <!--
+          JavaFX: classifier-less artifacts. Maven sẽ tự resolve transitive
+          native lib (.dll/.so/.dylib) cho host OS đang build. Hệ quả:
+          fat JAR client.jar chỉ chạy được trên OS đã build — không thể
+          gộp natives của nhiều OS cùng 1 jar vì .dylib (mac x86_64) và
+          .dylib (mac-aarch64) trùng tên file, shade chỉ giữ 1 bản.
+          ⇒ Nếu cần chạy trên OS khác: chạy lại `mvn clean package` trên OS đó.
+        -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>21.0.6</version>
+            <version>${javafx.version}</version>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>21.0.6</version>
+            <version>${javafx.version}</version>
         </dependency>
     </dependencies>
 
@@ -70,6 +78,78 @@
                     <locale>vi_VN</locale>
                     <doclint>none</doclint>
                 </configuration>
+            </plugin>
+            <!--
+              maven-shade-plugin: gộp tất cả dependency vào 1 jar duy nhất (fat/uber JAR).
+              2 executions: 1 cho server (server.jar), 1 cho client (client.jar).
+              - Loại module-info.class: vì fat JAR chạy trên classpath, không phải module-path
+              - Loại META-INF/*.SF/.DSA/.RSA: tránh "Invalid signature" khi gộp jar đã sign
+              - ServicesResourceTransformer: gộp META-INF/services/* (cho JDBC driver SPI)
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.1</version>
+                <executions>
+                    <execution>
+                        <id>shade-server</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/server.jar</outputFile>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>uet.cs2043_9.group17.server.ServerMain</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>shade-client</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/client.jar</outputFile>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>uet.cs2043_9.group17.Launcher</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
