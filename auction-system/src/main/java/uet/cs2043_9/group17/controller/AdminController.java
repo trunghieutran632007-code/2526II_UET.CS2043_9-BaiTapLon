@@ -21,11 +21,9 @@ import uet.cs2043_9.group17.server.util.Dto;
 import java.io.IOException;
 import java.net.URL;
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.Set;
 
 /**
  * Lớp điều khiển giao diện trang quản trị (Admin Dashboard).
@@ -39,9 +37,10 @@ import java.util.Set;
  *       can thiệp huỷ phiên khi cần (vi phạm, gian lận, ...).</li>
  * </ul>
  * <p>
- * Đình chỉ tài khoản hiện tại được lưu trong tập {@link #SUSPENDED_USER_IDS}
- * (in-memory). Khi DB có cột {@code status} cho bảng {@code users}, chuyển
- * sang lưu trong DB.
+ * Đình chỉ tài khoản được lưu trực tiếp trong DB (cột {@code users.suspended})
+ * qua endpoint {@code POST /admin/users/{id}/suspend}. Trạng thái này được
+ * server check khi đăng nhập ({@code AuthApi.login}) và khi đặt giá
+ * ({@code BidApi.placeBid}).
  * </p>
  *
  * @author Nhóm 17 - CS2043
@@ -77,23 +76,6 @@ public class AdminController implements Initializable {
     private final ObservableList<UserRow> userRows = FXCollections.observableArrayList();
     private final ObservableList<AuctionRow> auctionRows = FXCollections.observableArrayList();
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    /**
-     * Tập UID của các tài khoản đang bị đình chỉ. Lưu in-memory tới khi DB có cột status.
-     * Toàn cục (static) để giữ trạng thái qua các lần mở/đóng dashboard trong cùng session.
-     */
-    private static final Set<String> SUSPENDED_USER_IDS = new HashSet<>();
-
-    /**
-     * Cho phép kiểm tra một user có đang bị đình chỉ hay không, dùng từ nơi khác
-     * (ví dụ {@link LoginController} có thể chặn đăng nhập nếu đã suspended).
-     *
-     * @param uid mã định danh user
-     * @return {@code true} nếu user đang bị đình chỉ
-     */
-    public static boolean isSuspended(String uid) {
-        return SUSPENDED_USER_IDS.contains(uid);
-    }
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
@@ -172,7 +154,7 @@ public class AdminController implements Initializable {
                         d.username(),
                         d.email(),
                         d.role(),
-                        SUSPENDED_USER_IDS.contains(d.id())
+                        d.suspended()
                 ));
             }
             lblStatus.setText("Đã tải " + userRows.size() + " tài khoản");
@@ -214,14 +196,14 @@ public class AdminController implements Initializable {
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isEmpty() || result.get() != ButtonType.OK) return;
 
-        if (willSuspend) {
-            SUSPENDED_USER_IDS.add(row.id());
-            // Vẫn gọi method nghiệp vụ trên Admin entity để giữ contract OOP
-            if (adminProxy != null) {
-                adminProxy.suspend(rebuildUserStub(row));
-            }
-        } else {
-            SUSPENDED_USER_IDS.remove(row.id());
+        boolean ok = ApiClient.getInstance().setUserSuspended(row.id(), willSuspend);
+        if (!ok) {
+            lblStatus.setText("Không " + action + " được " + row.username());
+            return;
+        }
+        // Giữ contract OOP — gọi method nghiệp vụ trên Admin entity (chỉ log)
+        if (willSuspend && adminProxy != null) {
+            adminProxy.suspend(rebuildUserStub(row));
         }
         lblStatus.setText("Đã " + action + " " + row.username());
         loadUsers();

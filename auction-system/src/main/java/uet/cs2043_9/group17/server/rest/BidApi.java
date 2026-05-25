@@ -213,6 +213,10 @@ public class BidApi {
             ctx.forbidden("Chỉ Bidder mới được đặt giá");
             return;
         }
+        if (bidder.isSuspended()) {
+            ctx.forbidden("Tài khoản đã bị đình chỉ, không thể đặt giá");
+            return;
+        }
 
         //  Gọi placeBid từ entity (Phần Đăng với Hoàng code) (Observer sẽ tự broadcast qua socket)
         boolean ok = auction.placeBid(bidder, req.amount());// gọi Auction.placeBid

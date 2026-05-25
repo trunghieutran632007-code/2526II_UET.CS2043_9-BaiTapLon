@@ -473,6 +473,28 @@ public class ApiClient {
         }
     }
 
+    /**
+     * Đình chỉ hoặc gỡ đình chỉ tài khoản ({@code POST /admin/users/{id}/suspend}).
+     * <p>
+     * Chỉ Admin được gọi. Khi {@code suspended=true}, server sẽ chặn user này
+     * đăng nhập và đặt giá. Không ném exception — caller chỉ cần biết thành
+     * công hay không.
+     * </p>
+     *
+     * @param userId    mã user cần đình chỉ / gỡ
+     * @param suspended {@code true} để đình chỉ, {@code false} để gỡ
+     * @return {@code true} nếu cập nhật thành công; {@code false} nếu bị từ chối hoặc lỗi mạng
+     */
+    public boolean setUserSuspended(String userId, boolean suspended) {
+        try {
+            post("/admin/users/" + urlEnc(userId) + "/suspend",
+                    new Dto.UpdateSuspendedRequest(suspended), Dto.SuccessResponse.class);
+            return true;
+        } catch (ApiException e) {
+            return false;
+        }
+    }
+
     // ===== HTTP helpers =====
 
     /**

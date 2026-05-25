@@ -27,6 +27,9 @@ public interface UserDAO {
     /** Đổi role (ADMIN dùng). */
     boolean updateRole(String uid, String newRole);
 
+    /** Đặt cờ đình chỉ tài khoản (ADMIN dùng). */
+    boolean setSuspended(String uid, boolean suspended);
+
     List<User> findAll();
 
     boolean usernameExists(String username);

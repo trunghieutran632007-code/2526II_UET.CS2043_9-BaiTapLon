@@ -50,8 +50,9 @@ public class AdminApi {
      * @param rest {@link RestServer} dùng chung, đã được tạo trước đó
      */
     public void register(RestServer rest) {
-        rest.get ("/admin/users",            this::list);
-        rest.post("/admin/users/{id}/role",  this::updateRole);
+        rest.get ("/admin/users",               this::list);
+        rest.post("/admin/users/{id}/role",     this::updateRole);
+        rest.post("/admin/users/{id}/suspend",  this::updateSuspended);
     }
 
     /**
@@ -127,6 +128,38 @@ public class AdminApi {
             return;
         }
         boolean ok = userDAO.updateRole(uid, req.newRole().toUpperCase());
+        ctx.json(ok ? 200 : 404,
+                ok ? Dto.SuccessResponse.ok() : new Dto.ErrorResponse("NOT_FOUND", "User không tồn tại"));
+    }
+
+    /**
+     * Handler cho {@code POST /admin/users/{id}/suspend} — đình chỉ hoặc gỡ
+     * đình chỉ một tài khoản.
+     * <p>
+     * Body: {@link Dto.UpdateSuspendedRequest} với cờ {@code suspended}
+     * ({@code true} = đình chỉ, {@code false} = gỡ). Trạng thái này được
+     * persist vào cột {@code users.suspended} và sẽ:
+     * </p>
+     * <ul>
+     *   <li>Chặn user đăng nhập (xem {@code AuthApi.login}).</li>
+     *   <li>Chặn user đặt giá (xem {@code BidApi.placeBid}).</li>
+     * </ul>
+     * <p>
+     * Trả 200 nếu cập nhật OK, 404 nếu user không tồn tại.
+     * </p>
+     *
+     * @param ctx context của request
+     * @throws IOException nếu lỗi đọc/ghi response
+     */
+    private void updateSuspended(RestServer.Ctx ctx) throws IOException {
+        if (!requireAdmin(ctx)) return;
+        String uid = ctx.pathParam("id");
+        Dto.UpdateSuspendedRequest req = ctx.bodyAs(Dto.UpdateSuspendedRequest.class);
+        if (req == null) {
+            ctx.badRequest("Thiếu cờ suspended");
+            return;
+        }
+        boolean ok = userDAO.setSuspended(uid, req.suspended());
         ctx.json(ok ? 200 : 404,
                 ok ? Dto.SuccessResponse.ok() : new Dto.ErrorResponse("NOT_FOUND", "User không tồn tại"));
     }

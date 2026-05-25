@@ -49,6 +49,8 @@ public final class Dto {
 
     public record UpdateRoleRequest(String newRole) { }
 
+    public record UpdateSuspendedRequest(boolean suspended) { }
+
     public record AutoBidRequest(double maxBid, double increment) { }
 
     public record AutoBidConfigDto(String auctionId, String bidderId, String bidderUsername,
@@ -68,11 +70,12 @@ public final class Dto {
     public record LoginResponse(String token, UserDto user) { }
 
     public record UserDto(String id, String username, String email, String role, String adminLevel,
-                          LocalDateTime createdAt) {
+                          LocalDateTime createdAt, boolean suspended) {
         public static UserDto of(User u) {
             if (u == null) return null;
             String level = (u instanceof uet.cs2043_9.group17.model.entity.Admin a) ? a.getAdminLevel() : null;
-            return new UserDto(u.getId(), u.getUsername(), u.getEmail(), u.getRole(), level, u.getCreatedAt());
+            return new UserDto(u.getId(), u.getUsername(), u.getEmail(), u.getRole(), level,
+                    u.getCreatedAt(), u.isSuspended());
         }
     }
 
