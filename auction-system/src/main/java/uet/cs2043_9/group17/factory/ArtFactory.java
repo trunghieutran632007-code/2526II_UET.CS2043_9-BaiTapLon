@@ -8,8 +8,11 @@ import uet.cs2043_9.group17.model.entity.Item;
  * Kế thừa các thuộc tính và logic sinh ID, thời gian từ {@link BaseItemFactory}.
  */
 public class ArtFactory extends BaseItemFactory {
+    /** Tên nghệ sĩ/tác giả của tác phẩm — đặc trưng riêng của loại {@link Art}, không có ở các loại item khác. */
     private final String artist;
+    /** Năm hoàn thành tác phẩm — dùng để định giá và phân loại theo niên đại. */
     private final int year;
+    /** Chất liệu thể hiện (vd "Sơn dầu", "Màu nước", "Tượng đồng"). */
     private final String medium;
 
     /**

@@ -27,8 +27,10 @@ import java.util.List;
  */
 public class ApiClient {
 
+    /** Base URL mặc định khi không có cấu hình từ system property hay biến môi trường. */
     private static final String DEFAULT_BASE = "http://localhost:7070";
 
+    /** Singleton instance — {@code volatile} để hỗ trợ double-checked locking trong {@link #getInstance()}. */
     private static volatile ApiClient instance;
 
     /**
@@ -59,6 +61,16 @@ public class ApiClient {
         return instance;
     }
 
+    /**
+     * Xác định base URL theo thứ tự ưu tiên: system property {@code -Dapi.base}
+     * → biến môi trường {@code API_BASE} → hằng số {@link #DEFAULT_BASE}.
+     * <p>
+     * 3 cấp này cho phép cấu hình linh hoạt mà không cần đổi code: dev override
+     * bằng sysProp, ops set qua env, người dùng cuối thì dùng giá trị mặc định.
+     * </p>
+     *
+     * @return base URL hiệu lực
+     */
     private static String resolveBase() {
         String v = System.getProperty("api.base");
         if (v != null && !v.isBlank()) return v;
@@ -66,12 +78,23 @@ public class ApiClient {
         if (v != null && !v.isBlank()) return v;
         return DEFAULT_BASE;
     }
-    //Các field
+
+    // ===== Các field instance =====
+
+    /** URL gốc của server REST, vd {@code "http://localhost:7070"}. Không có dấu {@code /} cuối. */
     private final String baseUrl;
-    private final HttpClient http;//Toàn bộ app chỉ có đúng 1 HTTP client
+    /** {@link HttpClient} dùng chung cho toàn app — share connection pool nội bộ, tiết kiệm tài nguyên. */
+    private final HttpClient http;
+    /** Token hiện tại sau khi {@link #login} thành công; {@code volatile} vì có thể bị đọc/ghi từ nhiều thread. */
     private volatile String authToken;
+    /** DTO của user đang đăng nhập, cached từ response {@code /auth/login} để các màn hình không phải gọi lại. */
     private volatile Dto.UserDto currentUser;
 
+    /**
+     * Constructor private — buộc gọi qua {@link #getInstance()} để giữ Singleton.
+     *
+     * @param baseUrl URL gốc đã được {@link #resolveBase()} chọn
+     */
     private ApiClient(String baseUrl) {
         this.baseUrl = baseUrl;
         this.http = HttpClient.newBuilder()
@@ -729,7 +752,9 @@ public class ApiClient {
      * </p>
      */
     public static class ApiException extends Exception {
+        /** HTTP status code đi kèm — {@code 0} nếu là lỗi mạng (không có response). */
         private final int status;
+        /** Mã lỗi nghiệp vụ do server đặt (vd {@code "USERNAME_TAKEN"}) hoặc {@code "NETWORK"}/{@code "HTTP_<n>"} do client đặt. */
         private final String code;
 
         /**

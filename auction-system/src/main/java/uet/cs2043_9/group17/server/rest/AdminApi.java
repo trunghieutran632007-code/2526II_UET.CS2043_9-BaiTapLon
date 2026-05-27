@@ -18,7 +18,9 @@ import java.util.stream.Collectors;
  */
 public class AdminApi {
 
+    /** DAO truy vấn/cập nhật bảng users (đổi role, đình chỉ, list, …). */
     private final UserDAO userDAO;
+    /** Service xác thực token Bearer — dùng để kiểm tra caller có quyền ADMIN trước mỗi action. */
     private final SessionManager sessions;
 
     /**

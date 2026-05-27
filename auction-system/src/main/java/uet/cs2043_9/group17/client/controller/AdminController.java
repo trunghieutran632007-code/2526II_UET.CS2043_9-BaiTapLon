@@ -48,33 +48,61 @@ import java.util.ResourceBundle;
  */
 public class AdminController implements Initializable {
 
+    /** Constructor mặc định — JavaFX gọi qua reflection khi load FXML, không truyền tham số. */
+    public AdminController() { }
+
+    /** Label hiển thị lời chào kèm tên admin (vd "Xin chào, root [ADMIN]"). */
     @FXML private Label lblWelcome;
+    /** Label trạng thái ở footer — dùng để báo lỗi/tiến trình cho người dùng. */
     @FXML private Label lblStatus;
 
     // ===== Tab Users =====
+
+    /** Ô tìm kiếm theo username/email trong tab Quản lý người dùng. */
     @FXML private TextField txtSearchUser;
+    /** Bảng liệt kê toàn bộ user trong hệ thống. */
     @FXML private TableView<UserRow> tableUsers;
+    /** Cột hiển thị id rút gọn (8 ký tự đầu). */
     @FXML private TableColumn<UserRow, String> colUserId;
+    /** Cột hiển thị username. */
     @FXML private TableColumn<UserRow, String> colUserName;
+    /** Cột hiển thị email. */
     @FXML private TableColumn<UserRow, String> colUserEmail;
+    /** Cột hiển thị role (ADMIN/SELLER/BIDDER). */
     @FXML private TableColumn<UserRow, String> colUserRole;
+    /** Cột trạng thái: "Đã đình chỉ" / "Hoạt động". */
     @FXML private TableColumn<UserRow, String> colUserStatus;
+    /** Cột chứa nút thao tác: Đình chỉ + Đổi vai trò. */
     @FXML private TableColumn<UserRow, String> colUserAction;
 
     // ===== Tab Auctions =====
+
+    /** Bảng liệt kê toàn bộ phiên đấu giá trong hệ thống. */
     @FXML private TableView<AuctionRow> tableAuctions;
+    /** Cột id phiên (rút gọn). */
     @FXML private TableColumn<AuctionRow, String> colAucId;
+    /** Cột tên vật phẩm. */
     @FXML private TableColumn<AuctionRow, String> colAucItem;
+    /** Cột tên người bán. */
     @FXML private TableColumn<AuctionRow, String> colAucSeller;
+    /** Cột giá hiện tại (đã format VNĐ). */
     @FXML private TableColumn<AuctionRow, String> colAucPrice;
+    /** Cột trạng thái phiên (OPEN/RUNNING/FINISHED/CANCELED/PAID). */
     @FXML private TableColumn<AuctionRow, String> colAucStatus;
+    /** Cột thời điểm đóng phiên (format dd/MM/yyyy HH:mm). */
     @FXML private TableColumn<AuctionRow, String> colAucEndTime;
+    /** Cột chứa nút "Huỷ phiên" — chỉ enabled khi phiên còn OPEN/RUNNING. */
     @FXML private TableColumn<AuctionRow, String> colAucAction;
 
+    /** User đang đăng nhập (set bởi {@link #setCurrentUser}); phải có role ADMIN. */
     private User currentUser;
-    private Admin adminProxy;        // chỉ dùng nếu currentUser là Admin
+    /** Tham chiếu Admin để gọi method nghiệp vụ trên entity; {@code null} nếu currentUser không phải Admin instance. */
+    private Admin adminProxy;
+    /** Backing list cho {@link #tableUsers}, được {@link #loadUsers()} đẩy dữ liệu vào. */
     private final ObservableList<UserRow> userRows = FXCollections.observableArrayList();
+    /** Backing list cho {@link #tableAuctions}, được {@link #loadAuctions()} đẩy dữ liệu vào. */
     private final ObservableList<AuctionRow> auctionRows = FXCollections.observableArrayList();
+    /** Formatter dùng chung khi hiển thị thời gian đóng phiên. */
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @Override
@@ -102,6 +130,15 @@ public class AdminController implements Initializable {
     //   USER TAB
     // ============================================================
 
+    /**
+     * Cấu hình cellValueFactory cho từng cột của {@link #tableUsers} và lắp
+     * cellFactory chứa 2 nút (Đình chỉ / Đổi vai trò) cho cột action.
+     * <p>
+     * Chỉ chạy 1 lần ở {@link #initialize}. Hai nút tự disable nếu hàng là
+     * chính admin đang đăng nhập (tránh tự khoá mình) hoặc nếu user kia là
+     * ADMIN (không cho UI tạo thêm admin từ đây vì rủi ro).
+     * </p>
+     */
     private void setupUserTable() {
         colUserId    .setCellValueFactory(d -> new SimpleStringProperty(shortId(d.getValue().id())));
         colUserName  .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().username()));
@@ -144,6 +181,13 @@ public class AdminController implements Initializable {
         tableUsers.setItems(userRows);
     }
 
+    /**
+     * Gọi {@code GET /admin/users} và đổ kết quả vào {@link #userRows}.
+     * <p>
+     * Cập nhật {@link #lblStatus} với số bản ghi tải được hoặc message lỗi.
+     * Được gọi sau {@link #setCurrentUser} và mỗi khi user nhấn "Làm mới".
+     * </p>
+     */
     private void loadUsers() {
         userRows.clear();
         try {
@@ -163,6 +207,17 @@ public class AdminController implements Initializable {
         }
     }
 
+    /**
+     * Lọc {@link #tableUsers} theo nội dung trong {@link #txtSearchUser}.
+     * <p>
+     * Khớp không phân biệt hoa-thường trên cả username và email. Nếu ô tìm
+     * kiếm trống, hiển thị lại toàn bộ danh sách.
+     * </p>
+     * <p>
+     * Filter chạy hoàn toàn client-side trên {@link #userRows} đã cache, không
+     * gọi lại API — phù hợp vì số user thường nhỏ và muốn UX nhanh.
+     * </p>
+     */
     @FXML
     private void handleSearchUser() {
         String keyword = txtSearchUser.getText().trim().toLowerCase();
@@ -178,12 +233,31 @@ public class AdminController implements Initializable {
         lblStatus.setText("Tìm thấy " + filtered.size() + " kết quả");
     }
 
+    /**
+     * Xoá ô tìm kiếm và load lại toàn bộ user từ server.
+     * <p>
+     * Dùng khi user nghi ngờ dữ liệu cached đã cũ (vd vừa có người đăng ký mới
+     * từ máy khác). Khác với {@link #handleSearchUser()} chỉ lọc client-side,
+     * method này thực sự gọi lại API.
+     * </p>
+     */
     @FXML
     private void handleRefreshUsers() {
         txtSearchUser.clear();
         loadUsers();
     }
 
+    /**
+     * Toggle trạng thái đình chỉ của một user (đình chỉ ↔ gỡ đình chỉ).
+     * <p>
+     * Hiển thị dialog xác nhận, gọi {@code POST /admin/users/{id}/suspend} qua
+     * {@link ApiClient#setUserSuspended}, sau đó {@link #loadUsers()} để
+     * refresh bảng. Trạng thái mới persist xuống DB và sẽ được server check
+     * khi user đăng nhập / đặt giá.
+     * </p>
+     *
+     * @param row hàng tương ứng với user cần thao tác
+     */
     private void handleToggleSuspend(UserRow row) {
         boolean willSuspend = !row.suspended();
         String action = willSuspend ? "đình chỉ" : "gỡ đình chỉ cho";
@@ -209,6 +283,16 @@ public class AdminController implements Initializable {
         loadUsers();
     }
 
+    /**
+     * Toggle role giữa BIDDER và SELLER cho một user.
+     * <p>
+     * UI cố ý không cho phép set ADMIN từ đây — tránh rủi ro elevate role
+     * không kiểm soát. Nút này cũng tự disable cho hàng ADMIN. Sau khi gọi
+     * {@code POST /admin/users/{id}/role}, load lại bảng để hiển thị role mới.
+     * </p>
+     *
+     * @param row hàng tương ứng với user cần đổi role
+     */
     private void handleSwitchUserRole(UserRow row) {
         // Toggle giữa BIDDER và SELLER (không cho phép set ADMIN từ UI vì rủi ro)
         String newRole = "BIDDER".equals(row.role()) ? "SELLER" : "BIDDER";
@@ -229,6 +313,9 @@ public class AdminController implements Initializable {
     /**
      * Tạo một stub User tối thiểu để truyền vào {@link Admin#suspend(User)},
      * tránh phải query DB lần nữa khi chỉ cần in log.
+     *
+     * @param row dữ liệu hàng trong bảng user
+     * @return một {@code Bidder} chỉ có các trường định danh, password rỗng
      */
     private User rebuildUserStub(UserRow row) {
         return new uet.cs2043_9.group17.model.entity.Bidder(
@@ -239,6 +326,14 @@ public class AdminController implements Initializable {
     //   AUCTION TAB
     // ============================================================
 
+    /**
+     * Cấu hình các cột của {@link #tableAuctions} và lắp nút "Huỷ phiên"
+     * vào cột action.
+     * <p>
+     * Nút "Huỷ phiên" tự disable cho các phiên đã kết thúc (FINISHED /
+     * CANCELED / PAID) — chỉ cho phép can thiệp khi phiên còn OPEN/RUNNING.
+     * </p>
+     */
     private void setupAuctionTable() {
         colAucId      .setCellValueFactory(d -> new SimpleStringProperty(shortId(d.getValue().auctionId())));
         colAucItem    .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().itemName()));
@@ -274,6 +369,15 @@ public class AdminController implements Initializable {
         tableAuctions.setItems(auctionRows);
     }
 
+    /**
+     * Gọi {@code GET /auctions} và đổ kết quả vào {@link #auctionRows}.
+     * <p>
+     * Mỗi DTO được wrap kèm một {@link Auction} "shell" tối thiểu — chỉ để giữ
+     * tham chiếu cho {@link AuctionRow#auction()} dùng khi cần gọi method
+     * nghiệp vụ trên entity (vd {@link Admin#cancelAuction}). Server side
+     * mới là nơi giữ Auction thật sự thông qua {@code AuctionRegistry}.
+     * </p>
+     */
     private void loadAuctions() {
         auctionRows.clear();
         try {
@@ -302,12 +406,34 @@ public class AdminController implements Initializable {
         }
     }
 
+    /**
+     * Tải lại danh sách phiên đấu giá từ server.
+     * <p>
+     * Hữu ích khi có phiên mới được tạo từ máy khác, hoặc sau khi vài phiên
+     * tự đóng do hết giờ và admin muốn thấy trạng thái mới nhất.
+     * </p>
+     */
     @FXML
     private void handleRefreshAuctions() {
         loadAuctions();
         lblStatus.setText("Đã làm mới danh sách phiên đấu giá");
     }
 
+    /**
+     * Huỷ một phiên đấu giá thông qua endpoint Admin riêng.
+     * <p>
+     * Gọi {@code POST /auctions/{id}/cancel} — server-side sẽ chạy
+     * {@code Auction.forceCancel()} luôn ép status CANCELED bất kể đã có
+     * winner hay chưa, persist DB và broadcast qua socket. Khác với
+     * {@code /close} có thể chốt FINISHED nếu giá đạt reserve.
+     * </p>
+     * <p>
+     * Sau khi REST thành công, gọi {@link Admin#cancelAuction} trên entity để
+     * giữ contract OOP (chỉ để log/audit, không ảnh hưởng nghiệp vụ).
+     * </p>
+     *
+     * @param row hàng tương ứng với phiên cần huỷ
+     */
     private void handleCancelAuction(AuctionRow row) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận huỷ phiên");
@@ -341,6 +467,14 @@ public class AdminController implements Initializable {
     //   NAVIGATION
     // ============================================================
 
+    /**
+     * Điều hướng về màn hình chính ({@code main.fxml}).
+     * <p>
+     * Giữ nguyên Stage hiện tại — tái sử dụng cửa sổ thay vì mở mới, tránh
+     * chớp đen khi chuyển scene. Nếu đang ở fullscreen/maximize, chỉ đổi root
+     * để không lay layout window.
+     * </p>
+     */
     @FXML
     private void handleBack() {
         try {
@@ -365,6 +499,17 @@ public class AdminController implements Initializable {
         }
     }
 
+    /**
+     * Đăng xuất — quay về màn hình login.
+     * <p>
+     * Tắt fullscreen/maximize trước khi đổi scene để cửa sổ login (cố định
+     * kích thước) không bị stretch lệ. Lưu ý: phương thức này chưa gọi
+     * {@code ApiClient.logout()} — token vẫn còn ở server cho tới khi hết
+     * hạn; có thể bổ sung sau.
+     * </p>
+     *
+     * @throws IOException nếu không load được {@code login.fxml}
+     */
     @FXML
     private void handleLogout() throws IOException {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
@@ -378,6 +523,16 @@ public class AdminController implements Initializable {
         stage.centerOnScreen();
     }
 
+    /**
+     * Cắt UUID thành 8 ký tự đầu cho gọn khi hiển thị trong bảng.
+     * <p>
+     * UUID đầy đủ (36 ký tự) quá dài, khó scan bằng mắt; 8 ký tự đầu vẫn đủ
+     * unique trong phạm vi hiển thị của một admin.
+     * </p>
+     *
+     * @param id chuỗi id gốc; có thể {@code null}
+     * @return chuỗi rút gọn, hoặc {@code ""} nếu input null
+     */
     private String shortId(String id) {
         return id == null ? "" : (id.length() > 8 ? id.substring(0, 8) : id);
     }
@@ -388,6 +543,12 @@ public class AdminController implements Initializable {
 
     /**
      * Bản ghi một dòng trong bảng quản lý người dùng.
+     *
+     * @param id        UUID user — dùng làm khoá khi gọi API thao tác
+     * @param username  tên đăng nhập, hiển thị + làm key tìm kiếm
+     * @param email     địa chỉ email, hiển thị + làm key tìm kiếm
+     * @param role      vai trò ADMIN/SELLER/BIDDER — quyết định nút action có disable không
+     * @param suspended {@code true} nếu user đang bị đình chỉ
      */
     public record UserRow(
             String id,
@@ -400,6 +561,14 @@ public class AdminController implements Initializable {
     /**
      * Bản ghi một dòng trong bảng quản lý phiên đấu giá.
      * Giữ tham chiếu tới đối tượng {@link Auction} gốc để có thể cập nhật trạng thái khi huỷ.
+     *
+     * @param auctionId    UUID phiên
+     * @param itemName     tên vật phẩm (đã fallback "(chưa gán)" nếu null)
+     * @param sellerName   username người bán (đã fallback "—" nếu null)
+     * @param currentPrice giá hiện tại, dùng để format hiển thị VNĐ
+     * @param status       trạng thái phiên — quyết định nút "Huỷ phiên" có enable không
+     * @param endTime      thời điểm đóng phiên; có thể {@code null}
+     * @param auction      tham chiếu Auction shell, để gọi method nghiệp vụ trên entity sau khi huỷ thành công
      */
     public record AuctionRow(
             String auctionId,

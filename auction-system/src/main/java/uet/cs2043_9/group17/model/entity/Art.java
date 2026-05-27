@@ -12,8 +12,11 @@ import java.time.LocalDateTime;
  * @see Item
  */
 public class Art extends Item{
+    /** Tên nghệ sĩ/tác giả sáng tác. */
     private String artist;
+    /** Năm hoàn thành tác phẩm. */
     private int year;
+    /** Chất liệu thể hiện (vd "Sơn dầu", "Màu nước", "Tượng đồng"). */
     private String medium;
 
     /**
@@ -66,7 +69,11 @@ public class Art extends Item{
         return medium;
     }
 
-    /** Lấy năm sáng tác/hoàn thành tác phẩm. */
+    /**
+     * Lấy năm sáng tác/hoàn thành tác phẩm.
+     *
+     * @return năm (vd 1889)
+     */
     public int getYear() {
         return year;
     }

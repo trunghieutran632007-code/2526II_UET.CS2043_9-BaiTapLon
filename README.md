@@ -190,49 +190,39 @@ cd auction-system
 
 ## 7. Danh sách chức năng đã hoàn thành
 
-### Authentication
-- Đăng ký tài khoản (Bidder / Seller), mật khẩu hash bằng **bcrypt**
-- Đăng nhập / đăng xuất, quản lý session bằng token (`SessionManager`)
-- Phân quyền theo role (BIDDER / SELLER / ADMIN)
+Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-system/docs/2026-Bài%20tập%20lớn%20(1).pdf). Ký hiệu: ✅ hoàn thành — ⚠️ một phần — ❌ chưa làm.
 
-### Quản lý vật phẩm (Item)
-- Seller đăng vật phẩm với 3 loại: **Art**, **Electronics**, **Vehicle** — sử dụng **Factory Pattern** (`ArtFactory`, `ElectronicsFactory`, `VehicleFactory`)
-- Liệt kê vật phẩm theo seller, kèm ảnh
+### Chức năng bắt buộc
 
-### Quản lý phiên đấu giá (Auction)
-- Seller tạo phiên đấu giá với giá khởi điểm, bước giá, thời gian
-- Liệt kê / xem chi tiết phiên đấu giá
-- Đóng phiên (manual close) / huỷ phiên (cancel)
-- Trạng thái: `PENDING`, `ACTIVE`, `CLOSED`, `CANCELLED` (`AuctionStatus`)
+| # | Nội dung đánh giá | Tình trạng | Dẫn chứng trong code |
+| :---: | :--- | :---: | :--- |
+| 1 | Triển khai các lớp chính (User, Bidder/Seller/Admin, Item, Auction, BidTransaction…) | ✅ | `model/entity/` (13 entity, đủ cây kế thừa `User → Bidder/Seller/Admin`, `Item → Art/Electronics/Vehicle`) |
+| 2 | 4 nguyên tắc OOP (Encapsulation, Inheritance, Polymorphism, Abstraction) | ✅ | Abstract class `Entity`, `User`, `Item`; interface `Observer`, `ItemFactory`, các DAO interface |
+| 3 | Áp dụng design pattern phù hợp | ✅ | **Singleton** (`ApiClient`, `SocketSubscriber`), **Factory Method** (`ArtFactory`/`ElectronicsFactory`/`VehicleFactory`), **Observer** (`Subject`/`Observer` + `SocketBroadcaster`), **DAO** |
+| 4 | Quản lý người dùng, sản phẩm | ✅ | Đăng ký/đăng nhập bcrypt, 3 role; CRUD item — `server/rest/AuthApi.java`, `ItemApi.java`, `AdminApi.java` |
+| 5 | Chức năng đấu giá (tạo phiên, bid, status `OPEN→RUNNING→FINISHED→PAID/CANCELED`, tự đóng khi hết giờ) | ✅ | `Auction.scheduleCloseTask()` dùng `SCHEDULER` tự đóng phiên; `AuctionApi.java`, `BidApi.java` |
+| 6 | Xử lý lỗi & ngoại lệ | ✅ | Validate trong `Auction.placeBid()`, error response chuẩn trong các REST API |
+| 7 | Concurrent bidding an toàn (chống lost update, rollback, race condition) | ✅ | `synchronized` trên `placeBid`, `extendTime`, `close`, `start` trong `Auction.java` |
+| 8 | Realtime update qua Observer/Socket | ✅ | Socket TCP port 7071 (`SocketServer`), Observer pattern (`SocketBroadcaster` quan sát `Auction`) |
+| 9 | Kiến trúc Client–Server rõ ràng | ✅ | Server: REST 7070 + Socket 7071. Client JavaFX chỉ gọi server, không truy cập DB |
+| 10 | MVC (JavaFX+FXML client; Controller-Model-DAO server) | ✅ | 10 FXML + 10 controller client; 5 REST API + Service + 5 DAO server |
+| 11 | Maven, coding convention, mã sạch | ✅ | `pom.xml` với `maven-shade-plugin`; JavaDoc tiếng Việt đầy đủ; tách interface/impl rõ ràng |
+| 12 | Unit Test JUnit cho logic quan trọng | ✅ | 4 test file: `AuctionTest`, `AutoBidConfigTest`, `VnpayPaymentServiceTest`, `ProtocolTest` |
+| 13 | CI/CD GitHub Actions + test tự động | ✅ | `.github/workflows/ci.yml` (build + test mỗi push/PR) |
 
-### Đặt giá (Bidding) — tính năng cốt lõi
-- **Manual Bid**: Bidder đặt giá thủ công, validate bước giá tối thiểu
-- **AutoBid**: Bidder cấu hình mức giá tối đa, hệ thống tự đặt giá thay khi có người bid cao hơn (`AutoBidManager`)
-- **Cascade AutoBid**: Khi nhiều bidder cùng cấu hình AutoBid, hệ thống xử lý chuỗi counter-bid liên tiếp đến khi đạt giới hạn (xem `docs/Phan-tich-Cascade-AutoBid.md`)
-- Xử lý **concurrent bidding** với synchronization ở tầng `AuctionRegistry`
+### Chức năng nâng cao (project có 4/4 mục)
 
-### Realtime Update
-- **Socket TCP** push event tới các client subscribe (`SocketServer` + `SocketBroadcaster`)
-- Sự kiện: `BID_PLACED`, `AUCTION_CLOSED`, `AUCTION_CANCELLED`, `AUTOBID_TRIGGERED`
-- Ứng dụng **Observer Pattern** (`Subject` / `Observer`): Auction là Subject, SocketBroadcaster là Observer
-- Client cập nhật UI tức thì không cần polling
+| # | Nội dung đánh giá | Tình trạng | Dẫn chứng |
+| :---: | :--- | :---: | :--- |
+| 14 | Auto-Bidding (maxBid, increment, priority queue) | ✅ | `server/service/AutoBidManager.java` — có maxBid, increment, `priorityComparator()` (sort theo maxBid + thời gian đăng ký). Cascade auto-bid: xem `docs/Phan-tich-Cascade-AutoBid.md`. _Note: dùng `Comparator` + sort thay vì `PriorityQueue` class, nhưng đáp ứng yêu cầu logic ưu tiên._ |
+| 15 | Anti-sniping (gia hạn phiên khi bid phút cuối) | ✅ | `Auction.placeBid()` dòng 196: nếu bid trong 30s cuối → `extendTime(30)` |
+| 16 | Bid History Visualization (line chart realtime) | ✅ | `auction-detail.fxml` có `LineChart bidChart`; `AuctionDetailController` add point mỗi khi nhận event socket |
+| 17 | Tự sáng tạo: Tích hợp thanh toán VNPay | ✅ | `payment/VnpayPaymentService.java`, `client/controller/PaymentController.java`, `payment.fxml` |
 
-### Admin
-- Liệt kê tất cả người dùng
-- Đổi role của user
-- Suspend / unsuspend user
+### Tổng kết
 
-### Thanh toán
-- Tích hợp **VNPay** qua `VnpayPaymentService` (mock / sandbox)
-- Màn hình thanh toán JavaFX (`PaymentController` + `payment.fxml`)
-
-### Kỹ thuật & kiến trúc
-- Kiến trúc **3 tầng**: Controller (REST API) → Service → DAO (JDBC) → MySQL
-- **Dependency Injection thủ công** ở `ServerMain` (constructor injection)
-- **REST API JSON** chuẩn dùng `com.sun.net.httpserver.HttpServer` (không dùng framework nặng)
-- **Graceful shutdown** với JVM shutdown hook
-- **Healthcheck endpoint**: `GET /health`
-- Unit test cho `Auction`, `AutoBidConfig`, `VnpayPaymentService`, `Protocol`
+- **Chức năng bắt buộc**: 13/13 mục ✅
+- **Chức năng nâng cao**: 4/4 mục ✅
 
 ## 8. Troubleshoot thường gặp
 

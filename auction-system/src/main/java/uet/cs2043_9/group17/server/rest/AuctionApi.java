@@ -28,10 +28,15 @@ import java.util.stream.Collectors;
  */
 public class AuctionApi {
 
+    /** DAO truy vấn/ghi bảng auctions. */
     private final AuctionDAO auctionDAO;
+    /** DAO vật phẩm — dùng để kiểm tra item tồn tại + thuộc đúng seller khi tạo phiên. */
     private final ItemDAO itemDAO;
+    /** DAO user — dùng để xác định caller có phải Seller hay Admin. */
     private final UserDAO userDAO;
-    private final AuctionRegistry registry; //khi 2 request cùng hỏi 1 auction, sẽ cùng xử lý 1 obj auction trên RAM
+    /** Cache in-memory đảm bảo cùng một {@link Auction} object được dùng giữa các request, để Observer (broadcaster) bám đúng đối tượng. */
+    private final AuctionRegistry registry;
+    /** Service xác thực token cho mọi endpoint cần đăng nhập. */
     private final SessionManager sessions;
 
     /**
