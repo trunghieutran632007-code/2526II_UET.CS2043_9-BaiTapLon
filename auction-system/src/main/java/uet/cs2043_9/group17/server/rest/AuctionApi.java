@@ -28,10 +28,15 @@ import java.util.stream.Collectors;
  */
 public class AuctionApi {
 
+    /** DAO truy vấn/ghi bảng auctions. */
     private final AuctionDAO auctionDAO;
+    /** DAO vật phẩm — dùng để kiểm tra item tồn tại + thuộc đúng seller khi tạo phiên. */
     private final ItemDAO itemDAO;
+    /** DAO user — dùng để xác định caller có phải Seller hay Admin. */
     private final UserDAO userDAO;
-    private final AuctionRegistry registry; //khi 2 request cùng hỏi 1 auction, sẽ cùng xử lý 1 obj auction trên RAM
+    /** Cache in-memory đảm bảo cùng một {@link Auction} object được dùng giữa các request, để Observer (broadcaster) bám đúng đối tượng. */
+    private final AuctionRegistry registry;
+    /** Service xác thực token cho mọi endpoint cần đăng nhập. */
     private final SessionManager sessions;
 
     /**
@@ -74,6 +79,7 @@ public class AuctionApi {
         rest.get ("/auctions/{id}",            this::detail);
         rest.post("/auctions",                 this::create);
         rest.post("/auctions/{id}/close",      this::close);
+        rest.post("/auctions/{id}/cancel",     this::cancel);
     }
 
     /**
@@ -218,6 +224,61 @@ public class AuctionApi {
         }
 
         a.close();
+        auctionDAO.updateStatus(id, a.getStatus());
+        ctx.json(200, Dto.AuctionDetailDto.of(a));
+    }
+
+    /**
+     * Handler cho {@code POST /auctions/{id}/cancel} — Admin huỷ cưỡng bức một phiên.
+     * <p>
+     * Khác với {@link #close} (có thể chốt winner nếu giá đạt reserve),
+     * endpoint này gọi {@link Auction#forceCancel()} để <b>luôn</b> ép trạng thái
+     * sang {@code CANCELED}. Dành cho tình huống Admin phát hiện vi phạm/gian lận
+     * và cần huỷ phiên ngay cả khi đã có người dẫn đầu hợp lệ.
+     * </p>
+     * <p>
+     * Quy trình:
+     * </p>
+     * <ol>
+     *   <li>Auth: verify token → 401.</li>
+     *   <li>Caller phải có role {@code ADMIN} → 403.</li>
+     *   <li>Tìm phiên trong {@link AuctionRegistry} → 404 nếu không có.</li>
+     *   <li>Gọi {@link Auction#forceCancel()} → 409 nếu phiên đã PAID/CANCELED.</li>
+     *   <li>Persist trạng thái mới vào DB.</li>
+     *   <li>Trả 200 với DTO cập nhật.</li>
+     * </ol>
+     *
+     * @param ctx context của request
+     * @throws IOException nếu lỗi ghi response
+     */
+    private void cancel(RestServer.Ctx ctx) throws IOException {
+        String token = ctx.header("X-Auth-Token");
+        var caller = sessions.verifyToken(token);
+        if (caller.isEmpty()) {
+            ctx.unauthorized("Token không hợp lệ");
+            return;
+        }
+
+        User callerUser = userDAO.findById(caller.get()).orElse(null);
+        if (callerUser == null || !"ADMIN".equalsIgnoreCase(callerUser.getRole())) {
+            ctx.forbidden("Chỉ Admin được huỷ cưỡng bức phiên đấu giá");
+            return;
+        }
+
+        String id = ctx.pathParam("id");
+        var found = registry.get(id);
+        if (found.isEmpty()) {
+            ctx.notFound("Không tìm thấy phiên " + id);
+            return;
+        }
+
+        Auction a = found.get();
+        boolean changed = a.forceCancel();
+        if (!changed) {
+            ctx.json(409, new Dto.ErrorResponse("CONFLICT",
+                    "Phiên đã ở trạng thái " + a.getStatus() + ", không thể huỷ"));
+            return;
+        }
         auctionDAO.updateStatus(id, a.getStatus());
         ctx.json(200, Dto.AuctionDetailDto.of(a));
     }

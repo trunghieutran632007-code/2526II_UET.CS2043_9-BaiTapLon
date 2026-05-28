@@ -22,6 +22,7 @@ import java.util.List;
  * @see User
  */
 public class Admin extends User {
+    /** Cấp quyền của Admin (vd {@code "STANDARD"}, {@code "SUPER_ADMIN"}) — quyết định phạm vi thao tác được phép. */
     private String adminLevel;
 
     /**

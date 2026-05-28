@@ -49,6 +49,8 @@ public final class Dto {
 
     public record UpdateRoleRequest(String newRole) { }
 
+    public record UpdateSuspendedRequest(boolean suspended) { }
+
     public record AutoBidRequest(double maxBid, double increment) { }
 
     public record AutoBidConfigDto(String auctionId, String bidderId, String bidderUsername,
@@ -68,11 +70,12 @@ public final class Dto {
     public record LoginResponse(String token, UserDto user) { }
 
     public record UserDto(String id, String username, String email, String role, String adminLevel,
-                          LocalDateTime createdAt) {
+                          LocalDateTime createdAt, boolean suspended) {
         public static UserDto of(User u) {
             if (u == null) return null;
             String level = (u instanceof uet.cs2043_9.group17.model.entity.Admin a) ? a.getAdminLevel() : null;
-            return new UserDto(u.getId(), u.getUsername(), u.getEmail(), u.getRole(), level, u.getCreatedAt());
+            return new UserDto(u.getId(), u.getUsername(), u.getEmail(), u.getRole(), level,
+                    u.getCreatedAt(), u.isSuspended());
         }
     }
 
@@ -122,17 +125,19 @@ public final class Dto {
                                     String imageUrl,
                                     double currentPrice, AuctionStatus status,
                                     LocalDateTime startTime, LocalDateTime endTime,
+                                    String sellerUsername,
                                     String currentLeaderUsername, int bidCount) {
         public static AuctionSummaryDto of(Auction a) {
             if (a == null) return null;
             String itemName = a.getItem() != null ? a.getItem().getName() : "(?)";
             String cat = a.getItem() != null ? a.getItem().getCategory() : "";
             String img = a.getItem() != null ? a.getItem().getImageUrl() : null;
+            String seller = a.getSeller() != null ? a.getSeller().getUsername() : null;
             String leader = a.getCurrentLeader() != null ? a.getCurrentLeader().getUsername() : null;
             int count = a.getBids() == null ? 0 : a.getBids().size();
             return new AuctionSummaryDto(a.getAuctionId(), itemName, cat, img,
                     a.getCurrentPrice(), a.getStatus(), a.getStartTime(), a.getEndTime(),
-                    leader, count);
+                    seller, leader, count);
         }
     }
 

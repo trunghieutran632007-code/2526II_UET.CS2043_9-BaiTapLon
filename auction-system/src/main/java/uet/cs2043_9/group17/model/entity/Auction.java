@@ -20,17 +20,29 @@ import java.util.concurrent.TimeUnit;
  */
 public class Auction implements Subject {
     // Các thuộc tính cơ bản của phiên đấu giá
+
+    /** Mã định danh duy nhất của phiên (cũng dùng làm khóa trong {@link uet.cs2043_9.group17.server.service.AuctionRegistry}). */
     private String auctionId;
+    /** Giá khởi điểm — không đổi sau khi tạo. */
     private double startPrice;
+    /** Giá cao nhất hiện tại; được cập nhật mỗi khi có bid hợp lệ. */
     private double currentPrice;
+    /** Giá sàn ẩn — phải đạt mới được FINISHED khi đóng phiên (nếu không sẽ CANCELED). */
     private double reservePrice;
+    /** Trạng thái hiện tại của phiên (OPEN/RUNNING/FINISHED/CANCELED). */
     private AuctionStatus status;
+    /** Thời điểm phiên chính thức bắt đầu nhận bid. */
     private LocalDateTime startTime;
+    /** Thời điểm phiên đóng (có thể bị {@link #extendTime} đẩy lùi do anti-sniping). */
     private LocalDateTime endTime;
 
     // Các mối quan hệ với các lớp khác
+
+    /** Bidder đang dẫn đầu hiện tại; {@code null} nếu chưa có ai bid. */
     private Bidder currentLeader;
+    /** Lịch sử các lượt bid theo thứ tự thời gian, mới nhất ở cuối. */
     private List<BidTransaction> bids;
+    /** Danh sách Observer subscribed — vd {@code SocketBroadcaster}, {@code AutoBidManager}. */
     private List<Observer> observers;
     /**
      * Scheduler dùng chung cho TẤT CẢ các phiên đấu giá.
@@ -47,9 +59,13 @@ public class Auction implements Subject {
                 return t;
             });
 
+    /** Task scheduler đã đăng ký cho mốc start — nullable, có thể cancel khi phiên bị hủy sớm. */
     private ScheduledFuture<?> startTask;
+    /** Task scheduler đã đăng ký cho mốc close — nullable, có thể bị reset khi anti-sniping gia hạn. */
     private ScheduledFuture<?> closeTask;
+    /** Vật phẩm được đem ra đấu giá — quan hệ 1-1 với phiên. */
     private Item item;
+    /** Người tạo phiên (chủ vật phẩm). */
     private Seller seller;
 
     /**
@@ -174,6 +190,8 @@ public class Auction implements Subject {
      * @param b         người đặt giá
      * @param amt       số tiền
      * @param isAutoBid {@code true} nếu lượt này do {@code AutoBidManager} sinh ra
+     * @return {@code true} nếu bid hợp lệ và được ghi nhận, {@code false} nếu bị từ chối
+     *         (sai trạng thái, hết giờ, giá thấp hơn hoặc bằng giá hiện tại)
      */
     public synchronized boolean placeBid(Bidder b, double amt, boolean isAutoBid) {
         if (this.status != AuctionStatus.RUNNING) {
@@ -213,6 +231,52 @@ public class Auction implements Subject {
      * Phương thức {@code synchronized} để tránh race condition với
      * {@link #placeBid(Bidder, double)} (chạy ở thread khác có thể đặt giá
      * cùng lúc scheduler đang đóng phiên).
+     * </p>
+     */
+    /**
+     * Huỷ phiên cưỡng bức bởi Admin — luôn đưa status về {@link AuctionStatus#CANCELED}
+     * bất kể đã có người dẫn đầu hay chưa.
+     * <p>
+     * Khác với {@link #close()} (chốt winner nếu đã đạt {@code reservePrice}),
+     * method này dành cho trường hợp Admin can thiệp khi phát hiện gian lận
+     * hoặc vi phạm chính sách: kết quả phải là CANCELED, không bao giờ FINISHED.
+     * Không cho phép huỷ nếu phiên đã {@code PAID} (đã thanh toán xong) hoặc
+     * đã {@code CANCELED} sẵn.
+     * </p>
+     *
+     * @return {@code true} nếu trạng thái thực sự được đổi sang CANCELED;
+     *         {@code false} nếu phiên đã PAID/CANCELED nên không thể huỷ thêm.
+     */
+    public synchronized boolean forceCancel() {
+        if (this.status == AuctionStatus.PAID || this.status == AuctionStatus.CANCELED) {
+            return false;
+        }
+        if (closeTask != null) {
+            closeTask.cancel(false);
+            closeTask = null;
+        }
+        this.status = AuctionStatus.CANCELED;
+        notifyObservers();
+        return true;
+    }
+
+    /**
+     * Đóng phiên đấu giá theo logic nghiệp vụ tự nhiên (hết giờ hoặc seller chốt).
+     * <p>
+     * Quy tắc:
+     * <ul>
+     *   <li>{@code RUNNING} + có người dẫn đầu + giá ≥ {@code reservePrice}
+     *       → {@code FINISHED} (có winner).</li>
+     *   <li>{@code RUNNING} không thoả 2 điều kiện trên
+     *       → {@code CANCELED} (không đạt giá sàn / không ai bid).</li>
+     *   <li>{@code OPEN} (chưa kịp start mà đã hết giờ)
+     *       → {@code CANCELED}.</li>
+     *   <li>Các trạng thái khác (đã FINISHED/CANCELED/PAID): no-op.</li>
+     * </ul>
+     * </p>
+     * <p>
+     * Khác với {@link #forceCancel()} (luôn ép CANCELED bất kể giá), method này
+     * tôn trọng {@code reservePrice} — đây là điểm khác biệt then chốt.
      * </p>
      */
     public synchronized void close() {
@@ -388,16 +452,22 @@ public class Auction implements Subject {
     /**
      * Gán giá hiện tại — chỉ dùng khi DAO load Auction từ DB.
      * Không dùng cho code business thông thường (đã có {@link #placeBid}).
+     *
+     * @param price giá đang dẫn đầu, đọc từ cột {@code current_price} ở DB
      */
     public synchronized void setCurrentPrice(double price) { this.currentPrice = price; }
 
     /**
      * Gán người dẫn đầu — chỉ dùng khi DAO load Auction từ DB.
+     *
+     * @param leader bidder được khôi phục từ cột {@code current_leader_id}; {@code null} nếu chưa có ai bid
      */
     public synchronized void setCurrentLeader(Bidder leader) { this.currentLeader = leader; }
 
     /**
      * Thay toàn bộ lịch sử bid — chỉ dùng khi DAO load Auction từ DB.
+     *
+     * @param loaded danh sách bid đọc từ bảng {@code bids}; {@code null} sẽ được coi như rỗng
      */
     public synchronized void replaceBids(List<BidTransaction> loaded) {
         this.bids = (loaded == null) ? new ArrayList<>() : new ArrayList<>(loaded);
@@ -405,6 +475,8 @@ public class Auction implements Subject {
 
     /**
      * Cập nhật endTime — dùng cho DAO khi anti-sniping đã đẩy endTime ở phiên trước.
+     *
+     * @param endTime thời điểm đóng mới; method sẽ hủy {@code closeTask} cũ và lên lịch lại
      */
     public synchronized void setEndTime(LocalDateTime endTime) {
         this.endTime = endTime;

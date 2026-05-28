@@ -5,7 +5,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml"
-      fx:controller="uet.cs2043_9.group17.controller.CardController"
+      fx:controller="uet.cs2043_9.group17.client.controller.CardController"
       spacing="10"
       prefWidth="258" minWidth="258" maxWidth="258"
       style="-fx-background-color: white;

@@ -30,6 +30,7 @@ public abstract class User extends Entity {
     private String email;
     private String passwordHash;
     private String role;
+    private boolean suspended;
 
     /**
      * Khởi tạo một tài khoản người dùng với đầy đủ thông tin cơ bản.
@@ -91,6 +92,29 @@ public abstract class User extends Entity {
      * @param role vai trò mới
      */
     public void setRole(String role) { this.role = role; }
+
+    /**
+     * Kiểm tra tài khoản có đang bị Admin đình chỉ hay không.
+     * <p>
+     * Khi {@code true}: server từ chối {@code POST /auth/login} và
+     * {@code POST /auctions/{id}/bids} cho user này.
+     * </p>
+     *
+     * @return {@code true} nếu tài khoản bị đình chỉ
+     */
+    public boolean isSuspended() { return suspended; }
+
+    /**
+     * Cập nhật trạng thái đình chỉ của tài khoản.
+     * <p>
+     * Chỉ Admin được phép gọi (qua endpoint {@code POST /admin/users/{id}/suspend}).
+     * Trạng thái được persist vào cột {@code users.suspended} bởi
+     * {@code UserDAO.setSuspended}.
+     * </p>
+     *
+     * @param suspended {@code true} để đình chỉ, {@code false} để gỡ
+     */
+    public void setSuspended(boolean suspended) { this.suspended = suspended; }
 
     /**
      * Thực hiện đăng nhập đơn giản: so sánh mật khẩu nhập vào với mật khẩu băm đã lưu.

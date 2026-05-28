@@ -11,8 +11,12 @@ CREATE TABLE IF NOT EXISTS users (
     role         ENUM('BIDDER', 'SELLER', 'ADMIN') NOT NULL DEFAULT 'BIDDER',
     adminLevel   VARCHAR(50)  DEFAULT NULL,
     rating       DOUBLE       DEFAULT 0.0,
+    suspended    BOOLEAN      NOT NULL DEFAULT FALSE,
     createdAt    DATETIME     DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration cho DB đã tạo trước khi có cột suspended:
+--   ALTER TABLE users ADD COLUMN suspended BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 2. Bảng vật phẩm (Art, Electronics, Vehicle dùng chung 1 bảng)
 CREATE TABLE IF NOT EXISTS items (

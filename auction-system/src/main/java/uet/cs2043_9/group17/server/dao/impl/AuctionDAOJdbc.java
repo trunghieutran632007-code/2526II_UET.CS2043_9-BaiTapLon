@@ -196,12 +196,19 @@ public class AuctionDAOJdbc implements AuctionDAO {
         LocalDateTime st   = rs.getTimestamp("startTime").toLocalDateTime();
         LocalDateTime et   = rs.getTimestamp("endTime").toLocalDateTime();
 
-        // Constructor sẽ tự schedule task — chấp nhận vì với phiên đã FINISHED
-        // task sẽ chạy ngay nhưng setStatus override lại đúng giá trị từ DB ngay sau đó.
+        // Constructor tự schedule task: nếu startTime đã qua, scheduler gọi start()
+        // ngay → status RAM = RUNNING. Ta CHỈ override từ DB cho các trạng thái
+        // terminal (RUNNING/FINISHED/CANCELED/PAID — đã được persist qua bid hoặc
+        // close/cancel thủ công). Với OPEN — vốn chỉ là snapshot khởi tạo, không
+        // bao giờ được persist khi auto-transition OPEN → RUNNING — để Auction
+        // tự suy ra trạng thái hiện tại qua scheduler, tránh đè ngược RUNNING về OPEN.
         Auction a = new Auction(auctionId, startPrice, reserveP, st, et);
 
         // Khôi phục state từ DB
-        a.setStatus(AuctionStatus.valueOf(statusStr));
+        AuctionStatus dbStatus = AuctionStatus.valueOf(statusStr);
+        if (dbStatus != AuctionStatus.OPEN) {
+            a.setStatus(dbStatus);
+        }
         a.setCurrentPrice(currPrice);
 
         // Item + Seller (load qua DAO khác)

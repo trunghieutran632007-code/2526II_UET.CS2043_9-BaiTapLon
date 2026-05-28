@@ -118,6 +118,19 @@ public class UserDAOJdbc implements UserDAO {
     }
 
     @Override
+    public boolean setSuspended(String uid, boolean suspended) {
+        try (Connection c = pool.getConnection();
+             PreparedStatement p = c.prepareStatement("UPDATE users SET suspended = ? WHERE uid = ?")) {
+            p.setBoolean(1, suspended);
+            p.setString(2, uid);
+            return p.executeUpdate() > 0;
+        } catch (SQLException e) {
+            LOG.log(Level.SEVERE, "setSuspended error", e);
+            return false;
+        }
+    }
+
+    @Override
     public List<User> findAll() {
         List<User> out = new ArrayList<>();
         try (Connection c = pool.getConnection();
@@ -178,7 +191,9 @@ public class UserDAOJdbc implements UserDAO {
         Timestamp ts     = rs.getTimestamp("createdAt");
         LocalDateTime ca = ts == null ? LocalDateTime.now() : ts.toLocalDateTime();
 
-        return switch (role == null ? "BIDDER" : role.toUpperCase()) {
+        boolean suspended = rs.getBoolean("suspended");
+
+        User user = switch (role == null ? "BIDDER" : role.toUpperCase()) {
             case "SELLER" -> new Seller(id, ca, username, email, pwHash, role, new ArrayList<>(), 0.0);
             case "ADMIN"  -> {
                 String level = rs.getString("adminLevel");
@@ -186,5 +201,7 @@ public class UserDAOJdbc implements UserDAO {
             }
             default       -> new Bidder(id, ca, username, email, pwHash, role);
         };
+        user.setSuspended(suspended);
+        return user;
     }
 }

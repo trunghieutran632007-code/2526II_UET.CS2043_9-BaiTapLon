@@ -78,6 +78,10 @@ public class AuthApi {
             return;
         }
         User u = found.get();
+        if (u.isSuspended()) {
+            ctx.forbidden("Tài khoản đã bị đình chỉ. Vui lòng liên hệ Admin.");
+            return;
+        }
         String token = sessions.issueToken(u.getId());
         ctx.json(200, new Dto.LoginResponse(token, Dto.UserDto.of(u)));
     }

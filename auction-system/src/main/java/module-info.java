@@ -11,10 +11,10 @@ module uet.cs2043_9.group17 {
 
     // MySQL driver is loaded via automatic module (don't require explicitly)
 
-    opens uet.cs2043_9.group17 to javafx.fxml;
-    exports uet.cs2043_9.group17.controller;
-    opens uet.cs2043_9.group17.controller to javafx.fxml;
-    exports uet.cs2043_9.group17;
+    opens uet.cs2043_9.group17.client to javafx.fxml;
+    exports uet.cs2043_9.group17.client.controller;
+    opens uet.cs2043_9.group17.client.controller to javafx.fxml;
+    exports uet.cs2043_9.group17.client;
     exports uet.cs2043_9.group17.model.entity;
     opens uet.cs2043_9.group17.model.entity to javafx.fxml;
     exports uet.cs2043_9.group17.observer;

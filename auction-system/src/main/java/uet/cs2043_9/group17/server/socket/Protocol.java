@@ -44,6 +44,9 @@ public final class Protocol {
 
     /**
      * Một message đã được parse: gồm type và danh sách field (có thể rỗng).
+     *
+     * @param type   loại message (vd {@link #BID_UPDATE}, {@link #SUBSCRIBE}…) — tương ứng phần đầu tiên trước dấu {@code |}
+     * @param fields danh sách field đi kèm sau {@code type}, đã được {@link #unescape} sẵn; có thể rỗng nếu message không có payload
      */
     public record Message(String type, List<String> fields) {
         /** Lấy field theo chỉ số, trả về {@code null} nếu không đủ. */

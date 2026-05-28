@@ -4,7 +4,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="uet.cs2043_9.group17.controller.MainController"
+            fx:controller="uet.cs2043_9.group17.client.controller.MainController"
             prefWidth="1080" prefHeight="700"
             minWidth="900" minHeight="600"
             style="-fx-background-color: #f4f6f8;">

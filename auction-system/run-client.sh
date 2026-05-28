@@ -55,4 +55,4 @@ if [ -n "$SOCKET_PORT" ]; then JAVA_OPTS="$JAVA_OPTS -Dsocket.port=$SOCKET_PORT"
 
 # Gọi Launcher (không phải Main) — tránh check "JavaFX runtime components are
 # missing" khi entry class kế thừa Application mà chạy bằng classpath.
-java $JAVA_OPTS -cp "$CLASSPATH" uet.cs2043_9.group17.Launcher
+java $JAVA_OPTS -cp "$CLASSPATH" uet.cs2043_9.group17.client.Launcher

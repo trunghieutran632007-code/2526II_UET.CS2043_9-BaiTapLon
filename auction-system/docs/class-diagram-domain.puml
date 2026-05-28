@@ -1,0 +1,168 @@
+@startuml class-diagram-domain
+' ============================================================
+'  SƠ ĐỒ 1 — DOMAIN CLASS DIAGRAM
+'  Tập trung vào tầng nghiệp vụ: User, Item, Auction, Bid,
+'  AutoBid và hai pattern thiết kế (Observer).
+'  Render: plantuml class-diagram-domain.puml
+' ============================================================
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+hide empty members
+
+' ---------- Interfaces (Observer Pattern) ----------
+interface Subject {
+    + addObserver(o: Observer): void
+    + removeObserver(o: Observer): void
+    + notifyObservers(): void
+}
+
+interface Observer {
+    + update(a: Auction): void
+}
+
+' ---------- Lớp gốc ----------
+abstract class Entity {
+    - id: String
+    - createdAt: LocalDateTime
+    + getId(): String
+    + getCreatedAt(): LocalDateTime
+}
+
+' ---------- Cây User ----------
+abstract class User {
+    - username: String
+    - email: String
+    - passwordHash: String
+    - role: String
+    - suspended: boolean
+}
+
+class Admin {
+    - adminLevel: String
+    + suspendUser(u: User): void
+    + cancelAuction(a: Auction): void
+}
+
+class Seller {
+    - rating: double
+    + listItem(i: Item): void
+    + createAuction(i: Item): Auction
+}
+
+class Bidder {
+    + placeBid(a: Auction, amount: double): BidTransaction
+    + update(a: Auction): void
+}
+
+Entity <|-- User
+User <|-- Admin
+User <|-- Seller
+User <|-- Bidder
+Bidder ..|> Observer
+
+' ---------- Cây Item ----------
+abstract class Item {
+    - name: String
+    - description: String
+    - imageUrl: String
+    - condition: String
+    + getCategory(): String
+}
+
+class Art {
+    - artist: String
+    - year: int
+    - medium: String
+}
+
+class Electronics {
+    - brand: String
+    - model: String
+    - warrantyMonths: int
+}
+
+class Vehicle {
+    - make: String
+    - model: String
+    - year: int
+    - mileage: int
+}
+
+Entity <|-- Item
+Item <|-- Art
+Item <|-- Electronics
+Item <|-- Vehicle
+
+' ---------- Auction & Bid ----------
+class Auction {
+    - auctionId: String
+    - startPrice: double
+    - currentPrice: double
+    - reservePrice: double
+    - status: AuctionStatus
+    - startTime: LocalDateTime
+    - endTime: LocalDateTime
+    + placeBid(b: Bidder, amount: double): boolean
+    + start(): void
+    + close(): void
+    + cancel(): void
+    + addObserver(o: Observer): void
+    + removeObserver(o: Observer): void
+    + notifyObservers(): void
+}
+
+class BidTransaction {
+    - transactionId: String
+    - amount: double
+    - timestamp: LocalDateTime
+    - isAutoBid: boolean
+    - status: String
+}
+
+class AutoBidConfig {
+    - maxBid: double
+    - increment: double
+    - registeredAt: LocalDateTime
+    + compareTo(o: AutoBidConfig): int
+}
+
+enum AuctionStatus {
+    OPEN
+    RUNNING
+    FINISHED
+    PAID
+    CANCELED
+}
+
+Auction ..|> Subject
+AutoBidConfig ..|> Comparable
+
+' ---------- Quan hệ nghiệp vụ ----------
+Seller "1" o-- "*" Item : listedItems
+Auction "1" --> "1" Item : item
+Auction "1" *-- "*" BidTransaction : bids
+BidTransaction "*" --> "1" Bidder : bidder
+Auction "0..*" --> "0..1" Bidder : currentLeader
+Bidder "1" o-- "*" BidTransaction : bidHistory
+AutoBidConfig "*" --> "1" Bidder : bidder
+Auction "1" o-- "*" Observer : observers
+Auction --> AuctionStatus : status
+
+' ---------- Ghi chú ----------
+note right of Auction
+  Auction đóng vai trò **Subject** trong
+  Observer pattern: khi giá thay đổi
+  hoặc phiên đóng, tất cả Observer
+  (Bidder, AutoBidManager) đều nhận
+  được sự kiện qua notifyObservers().
+end note
+
+note bottom of AutoBidConfig
+  Implements Comparable để xếp thứ tự
+  ưu tiên trong PriorityQueue —
+  ai đăng ký trước được chạy trước.
+end note
+
+@enduml

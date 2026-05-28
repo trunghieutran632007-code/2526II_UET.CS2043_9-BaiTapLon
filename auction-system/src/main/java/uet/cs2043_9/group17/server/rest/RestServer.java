@@ -32,7 +32,14 @@ public class RestServer {
 
     public static final int DEFAULT_PORT = 7070;
 
-    /** Định nghĩa một route đã đăng ký. */
+    /**
+     * Định nghĩa một route đã đăng ký.
+     *
+     * @param method     HTTP method (vd {@code "GET"}, {@code "POST"}) — phân biệt route cùng path khác verb
+     * @param regex      regex compile sẵn từ pattern path, dùng {@code matcher.matches()} ở mỗi request
+     * @param paramNames danh sách tên placeholder theo thứ tự xuất hiện trong pattern (vd {@code ["id"]} cho {@code /auctions/{id}})
+     * @param handler    function pointer xử lý request khi pattern khớp
+     */
     private record Route(String method, Pattern regex, java.util.List<String> paramNames, Handler handler) { }
 
     /** Function pointer của handler. */

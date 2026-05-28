@@ -27,8 +27,10 @@ import java.util.List;
  */
 public class ApiClient {
 
+    /** Base URL mặc định khi không có cấu hình từ system property hay biến môi trường. */
     private static final String DEFAULT_BASE = "http://localhost:7070";
 
+    /** Singleton instance — {@code volatile} để hỗ trợ double-checked locking trong {@link #getInstance()}. */
     private static volatile ApiClient instance;
 
     /**
@@ -59,6 +61,16 @@ public class ApiClient {
         return instance;
     }
 
+    /**
+     * Xác định base URL theo thứ tự ưu tiên: system property {@code -Dapi.base}
+     * → biến môi trường {@code API_BASE} → hằng số {@link #DEFAULT_BASE}.
+     * <p>
+     * 3 cấp này cho phép cấu hình linh hoạt mà không cần đổi code: dev override
+     * bằng sysProp, ops set qua env, người dùng cuối thì dùng giá trị mặc định.
+     * </p>
+     *
+     * @return base URL hiệu lực
+     */
     private static String resolveBase() {
         String v = System.getProperty("api.base");
         if (v != null && !v.isBlank()) return v;
@@ -66,12 +78,23 @@ public class ApiClient {
         if (v != null && !v.isBlank()) return v;
         return DEFAULT_BASE;
     }
-    //Các field
+
+    // ===== Các field instance =====
+
+    /** URL gốc của server REST, vd {@code "http://localhost:7070"}. Không có dấu {@code /} cuối. */
     private final String baseUrl;
-    private final HttpClient http;//Toàn bộ app chỉ có đúng 1 HTTP client
+    /** {@link HttpClient} dùng chung cho toàn app — share connection pool nội bộ, tiết kiệm tài nguyên. */
+    private final HttpClient http;
+    /** Token hiện tại sau khi {@link #login} thành công; {@code volatile} vì có thể bị đọc/ghi từ nhiều thread. */
     private volatile String authToken;
+    /** DTO của user đang đăng nhập, cached từ response {@code /auth/login} để các màn hình không phải gọi lại. */
     private volatile Dto.UserDto currentUser;
 
+    /**
+     * Constructor private — buộc gọi qua {@link #getInstance()} để giữ Singleton.
+     *
+     * @param baseUrl URL gốc đã được {@link #resolveBase()} chọn
+     */
     private ApiClient(String baseUrl) {
         this.baseUrl = baseUrl;
         this.http = HttpClient.newBuilder()
@@ -259,6 +282,24 @@ public class ApiClient {
      */
     public Dto.AuctionDetailDto closeAuction(String auctionId) throws ApiException {
         return post("/auctions/" + urlEnc(auctionId) + "/close", null, Dto.AuctionDetailDto.class);
+    }
+
+    /**
+     * Huỷ cưỡng bức một phiên đấu giá ({@code POST /auctions/{id}/cancel}).
+     * <p>
+     * Khác với {@link #closeAuction} (có thể chốt winner nếu giá đã đạt reserve),
+     * endpoint này <b>luôn</b> đưa phiên về trạng thái {@code CANCELED}. Chỉ Admin
+     * được gọi — Seller chủ phiên không có quyền. Dùng khi cần huỷ phiên do vi
+     * phạm/gian lận, kể cả khi đã có người dẫn đầu hợp lệ.
+     * </p>
+     *
+     * @param auctionId mã phiên cần huỷ
+     * @return {@link Dto.AuctionDetailDto} cập nhật với status = CANCELED
+     * @throws ApiException nếu không phải Admin, phiên không tồn tại,
+     *                      hoặc phiên đã PAID/CANCELED (409 CONFLICT)
+     */
+    public Dto.AuctionDetailDto cancelAuction(String auctionId) throws ApiException {
+        return post("/auctions/" + urlEnc(auctionId) + "/cancel", null, Dto.AuctionDetailDto.class);
     }
 
     // ===== BIDS =====
@@ -449,6 +490,28 @@ public class ApiClient {
         try {
             post("/admin/users/" + urlEnc(userId) + "/role",
                     new Dto.UpdateRoleRequest(newRole), Dto.SuccessResponse.class);
+            return true;
+        } catch (ApiException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Đình chỉ hoặc gỡ đình chỉ tài khoản ({@code POST /admin/users/{id}/suspend}).
+     * <p>
+     * Chỉ Admin được gọi. Khi {@code suspended=true}, server sẽ chặn user này
+     * đăng nhập và đặt giá. Không ném exception — caller chỉ cần biết thành
+     * công hay không.
+     * </p>
+     *
+     * @param userId    mã user cần đình chỉ / gỡ
+     * @param suspended {@code true} để đình chỉ, {@code false} để gỡ
+     * @return {@code true} nếu cập nhật thành công; {@code false} nếu bị từ chối hoặc lỗi mạng
+     */
+    public boolean setUserSuspended(String userId, boolean suspended) {
+        try {
+            post("/admin/users/" + urlEnc(userId) + "/suspend",
+                    new Dto.UpdateSuspendedRequest(suspended), Dto.SuccessResponse.class);
             return true;
         } catch (ApiException e) {
             return false;
@@ -689,7 +752,9 @@ public class ApiClient {
      * </p>
      */
     public static class ApiException extends Exception {
+        /** HTTP status code đi kèm — {@code 0} nếu là lỗi mạng (không có response). */
         private final int status;
+        /** Mã lỗi nghiệp vụ do server đặt (vd {@code "USERNAME_TAKEN"}) hoặc {@code "NETWORK"}/{@code "HTTP_<n>"} do client đặt. */
         private final String code;
 
         /**

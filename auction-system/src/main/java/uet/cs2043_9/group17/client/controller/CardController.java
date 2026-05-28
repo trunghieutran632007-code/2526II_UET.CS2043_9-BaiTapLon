@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17.controller;
+package uet.cs2043_9.group17.client.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;

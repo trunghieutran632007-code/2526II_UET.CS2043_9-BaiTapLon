@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.client;
 
 /**
  * Entry point thật khi chạy JavaFX client bằng classpath (không dùng module-path).

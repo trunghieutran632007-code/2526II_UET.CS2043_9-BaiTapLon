@@ -59,7 +59,7 @@ spawn_client() {
     case "$OSTYPE" in
         darwin*)
             # macOS: dùng osascript mở Terminal.app
-            local CMD="cd '$PROJECT_DIR' && echo '=== Client $i ===' && java -cp '$CLASSPATH' uet.cs2043_9.group17.Launcher"
+            local CMD="cd '$PROJECT_DIR' && echo '=== Client $i ===' && java -cp '$CLASSPATH' uet.cs2043_9.group17.client.Launcher"
             osascript <<EOF
 tell application "Terminal"
     activate
@@ -94,7 +94,7 @@ EOF
                 printf '@echo off\r\n'
                 printf 'title Client %s\r\n' "$i"
                 printf 'cd /D "%s"\r\n' "$WIN_DIR"
-                printf 'java -cp "%s" uet.cs2043_9.group17.Launcher\r\n' "$WIN_CP"
+                printf 'java -cp "%s" uet.cs2043_9.group17.client.Launcher\r\n' "$WIN_CP"
                 # Chỉ pause khi java exit với mã lỗi — để xem traceback nếu crash
                 printf 'if errorlevel 1 pause\r\n'
             } > "$BAT"
@@ -107,7 +107,7 @@ EOF
 
         linux*)
             # Linux: thử các terminal phổ biến theo thứ tự ưu tiên
-            local CMD="java -cp '$CLASSPATH' uet.cs2043_9.group17.Launcher; echo; read -p 'Press enter to close...'"
+            local CMD="java -cp '$CLASSPATH' uet.cs2043_9.group17.client.Launcher; echo; read -p 'Press enter to close...'"
             if command -v gnome-terminal >/dev/null 2>&1; then
                 gnome-terminal --working-directory="$PROJECT_DIR" --title="Client $i" \
                     -- bash -c "$CMD"
@@ -119,7 +119,7 @@ EOF
                 echo "Không tìm thấy terminal emulator (gnome-terminal/konsole/xterm)."
                 echo "Chạy nền, log ghi vào target/client-$i.log"
                 (cd "$PROJECT_DIR" && nohup java -cp "$CLASSPATH" \
-                    uet.cs2043_9.group17.Launcher > "target/client-$i.log" 2>&1 &)
+                    uet.cs2043_9.group17.client.Launcher > "target/client-$i.log" 2>&1 &)
             fi
             ;;
 

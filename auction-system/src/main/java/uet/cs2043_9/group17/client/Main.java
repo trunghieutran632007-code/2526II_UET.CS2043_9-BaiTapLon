@@ -1,4 +1,4 @@
-package uet.cs2043_9.group17;
+package uet.cs2043_9.group17.client;
 
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
