@@ -223,8 +223,8 @@ Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-syste
 
 ## 8. Báo cáo PDF & Video demo
 
-- **Báo cáo PDF**: _(đang cập nhật)_
-- **Video demo**: _(đang cập nhật)_
+- **Báo cáo PDF**: <https://drive.google.com/drive/folders/1GwqVU3CizIq1TYDPZ8RYpYK-zNowyGl_?usp=drive_link>
+- **Video demo**: <https://drive.google.com/drive/folders/1Y6JD6LiOujiF76wDCgnpmq9Kg4hdaZr4?usp=drive_link>
 
 ## 9. Tài liệu 
 
