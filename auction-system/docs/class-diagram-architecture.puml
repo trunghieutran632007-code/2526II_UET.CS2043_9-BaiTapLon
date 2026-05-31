@@ -1,4 +1,5 @@
 @startuml class-diagram-architecture
+allowmixing
 ' ============================================================
 '  SƠ ĐỒ 2 — ARCHITECTURE / LAYERED CLASS DIAGRAM
 '  Thể hiện kiến trúc client-server phân tầng:
