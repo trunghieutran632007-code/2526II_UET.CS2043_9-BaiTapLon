@@ -161,6 +161,14 @@ public class LoginController {
             stage.setMaximized(true);
         });
     }
+    /**
+     * Khởi tạo controller sau khi FXML được nạp.
+     * <p>
+     * Gắn handler cho nút bật/tắt hiển thị mật khẩu và đăng ký listener
+     * trên {@code txtPassword} để tự ẩn/hiện nút mắt khi ô mật khẩu rỗng
+     * hoặc có nội dung.
+     * </p>
+     */
     @FXML
     public void initialize() {
         // ⭐ QUAN TRỌNG: Xóa listener cũ, set OnAction trực tiếp
@@ -186,6 +194,14 @@ public class LoginController {
         });
     }
 
+    /**
+     * Bật/tắt chế độ hiển thị mật khẩu dưới dạng văn bản thường.
+     * <p>
+     * Khi đang ẩn, chuyển sang hiện {@code txtPasswordVisible} (TextField) và
+     * đồng bộ giá trị từ {@code txtPassword}; khi đang hiện, đảo lại.
+     * Đổi icon nút giữa {@code 👁️} (đang ẩn) và {@code 🙈} (đang hiện).
+     * </p>
+     */
     @FXML
     private void handleTogglePassword() {
         if (isPasswordVisible) {

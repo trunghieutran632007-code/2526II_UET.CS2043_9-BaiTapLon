@@ -66,6 +66,16 @@ public class PaymentController implements Initializable {
 
     private final PaymentService paymentService = new VnpayPaymentService();
 
+    /**
+     * Khởi tạo controller sau khi FXML được nạp.
+     * <p>
+     * Không nạp dữ liệu ngay — toàn bộ thông tin phiên đấu giá chỉ có sau khi
+     * {@link #setAuction(Auction)} được gọi từ màn hình điều hướng tới.
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên FXML
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         // Nội dung sẽ được điền sau khi setAuction() được gọi.
@@ -139,6 +149,11 @@ public class PaymentController implements Initializable {
         lblStatus.setText("Sẵn sàng thanh toán. Bấm 'Thanh toán qua VNPay' để bắt đầu.");
     }
 
+    /**
+     * Vô hiệu hoá toàn bộ nút thanh toán (cả VNPay thật và nút mô phỏng demo).
+     * Gọi khi phiên không đủ điều kiện thanh toán (chưa FINISHED, đã PAID,
+     * hoặc người xem không phải winner).
+     */
     private void disablePaymentButtons() {
         btnPay.setDisable(true);
         btnSimulate.setDisable(true);
@@ -241,11 +256,18 @@ public class PaymentController implements Initializable {
         backToMain();
     }
 
+    /**
+     * Huỷ thao tác thanh toán và quay về màn hình chính.
+     */
     @FXML
     private void handleCancel() {
         backToMain();
     }
 
+    /**
+     * Tải lại {@code main.fxml} và chuyển scene về màn hình chính, giữ nguyên
+     * {@link User} hiện tại và trạng thái cửa sổ (fullscreen/maximize).
+     */
     private void backToMain() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main.fxml"));
@@ -269,6 +291,13 @@ public class PaymentController implements Initializable {
         }
     }
 
+    /**
+     * Rút gọn id UUID còn 8 ký tự đầu cho dễ đọc khi hiển thị/đưa vào nội dung
+     * thanh toán.
+     *
+     * @param id id gốc; có thể {@code null}
+     * @return chuỗi rút gọn, hoặc {@code ""} nếu đầu vào {@code null}
+     */
     private String shortId(String id) {
         if (id == null) return "";
         return id.length() > 8 ? id.substring(0, 8) : id;

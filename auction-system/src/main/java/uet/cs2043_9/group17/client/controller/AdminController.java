@@ -105,6 +105,17 @@ public class AdminController implements Initializable {
     /** Formatter dùng chung khi hiển thị thời gian đóng phiên. */
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /**
+     * Khởi tạo cấu trúc bảng cho hai tab Quản lý người dùng và Quản lý phiên
+     * ngay sau khi FXML được nạp.
+     * <p>
+     * Dữ liệu thực tế chỉ được nạp sau khi {@link #setCurrentUser(User)} được
+     * gọi (cần biết admin đăng nhập để xác định quyền hiển thị nút).
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên FXML
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupUserTable();

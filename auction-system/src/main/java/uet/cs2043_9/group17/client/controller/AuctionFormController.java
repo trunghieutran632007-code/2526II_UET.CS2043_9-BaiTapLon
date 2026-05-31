@@ -84,6 +84,17 @@ public class AuctionFormController implements Initializable {
         return AUCTION_STORE;
     }
 
+    /**
+     * Khởi tạo các thành phần tĩnh của form sau khi FXML được nạp.
+     * <p>
+     * Thiết lập ComboBox chọn vật phẩm, các Spinner giờ/phút và mặc định
+     * ngày bắt đầu/kết thúc. Danh sách vật phẩm chỉ được nạp sau khi
+     * {@link #setCurrentUser(User)} được gọi.
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên FXML
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupItemCombo();
@@ -135,6 +146,12 @@ public class AuctionFormController implements Initializable {
         cmbItem.valueProperty().addListener((obs, oldV, newV) -> updatePreview(newV));
     }
 
+    /**
+     * Thiết lập khoảng giá trị và mặc định cho 4 Spinner giờ/phút.
+     * <p>
+     * Giờ: 0–23, mặc định bắt đầu 9h, kết thúc 21h. Phút: 0–59, bước nhảy 5.
+     * </p>
+     */
     private void setupTimeSpinners() {
         spnStartHour.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 9));
         spnStartMin .setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0, 5));
@@ -142,6 +159,9 @@ public class AuctionFormController implements Initializable {
         spnEndMin   .setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0, 5));
     }
 
+    /**
+     * Đặt giá trị mặc định cho 2 DatePicker: bắt đầu hôm nay, kết thúc ngày mai.
+     */
     private void setupDefaultDates() {
         LocalDate today = LocalDate.now();
         dpStart.setValue(today);
@@ -191,6 +211,15 @@ public class AuctionFormController implements Initializable {
         loadPreviewImage(it.getImageUrl());
     }
 
+    /**
+     * Nạp ảnh xem trước cho vật phẩm vừa chọn vào {@link #imgPreview}.
+     * <p>
+     * URL rỗng hoặc lỗi tải đều đặt preview về {@code null} — không hiển thị
+     * placeholder vì khu vực preview của form này không có Label thay thế.
+     * </p>
+     *
+     * @param url URL hoặc {@code file://} URI của ảnh; có thể {@code null}
+     */
     private void loadPreviewImage(String url) {
         if (url == null || url.isBlank()) {
             imgPreview.setImage(null);
@@ -283,6 +312,18 @@ public class AuctionFormController implements Initializable {
         }
     }
 
+    /**
+     * Parse chuỗi thành {@code double} không âm; nếu lỗi, hiển thị thông báo
+     * tại {@link #lblError} và trả về {@code null} để caller dừng xử lý.
+     * <p>
+     * Cho phép dấu phẩy phân tách hàng nghìn (vd "1,000,000") bằng cách loại
+     * bỏ trước khi parse. Yêu cầu giá trị ≥ 0.
+     * </p>
+     *
+     * @param raw        chuỗi đầu vào từ ô nhập (có thể {@code null}/trống)
+     * @param fieldLabel tên trường để chèn vào thông báo lỗi
+     * @return giá trị {@code Double} hợp lệ, hoặc {@code null} nếu đầu vào không hợp lệ
+     */
     private Double parsePositiveDouble(String raw, String fieldLabel) {
         if (raw == null || raw.trim().isEmpty()) {
             lblError.setText(fieldLabel + " không được để trống.");
@@ -301,11 +342,23 @@ public class AuctionFormController implements Initializable {
         }
     }
 
+    /**
+     * Gộp {@link LocalDate} cùng giờ/phút thành {@link LocalDateTime}.
+     *
+     * @param date   ngày, có thể {@code null}
+     * @param hour   giờ trong ngày (0–23), có thể {@code null}
+     * @param minute phút trong giờ (0–59), có thể {@code null}
+     * @return đối tượng {@link LocalDateTime} ghép từ 3 thành phần, hoặc {@code null}
+     *         nếu bất kỳ thành phần nào bị {@code null}
+     */
     private LocalDateTime combineDateTime(LocalDate date, Integer hour, Integer minute) {
         if (date == null || hour == null || minute == null) return null;
         return LocalDateTime.of(date, java.time.LocalTime.of(hour, minute));
     }
 
+    /**
+     * Huỷ thao tác và quay về màn hình chính (không tạo phiên đấu giá).
+     */
     @FXML
     private void handleCancel() {
         backToMain();

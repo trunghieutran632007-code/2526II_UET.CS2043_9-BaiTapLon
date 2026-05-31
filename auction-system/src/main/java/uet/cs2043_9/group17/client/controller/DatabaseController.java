@@ -35,8 +35,20 @@ public class DatabaseController {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseController.class.getName());
 
+    /**
+     * Constructor riêng tư để chặn khởi tạo trực tiếp từ bên ngoài.
+     * Mọi truy cập phải đi qua {@link #getInstance()} để đảm bảo
+     * toàn bộ ứng dụng dùng chung một instance duy nhất (Singleton).
+     */
     private DatabaseController() { }
 
+    /**
+     * Holder tĩnh giữ instance duy nhất theo mẫu Initialization-on-demand Holder.
+     * <p>
+     * Class này chỉ được JVM nạp khi {@link #getInstance()} được gọi lần đầu,
+     * nhờ vậy đảm bảo thread-safe khi khởi tạo mà không cần khoá đồng bộ.
+     * </p>
+     */
     private static class Holder {
         private static final DatabaseController INSTANCE = new DatabaseController();
     }
@@ -171,6 +183,23 @@ public class DatabaseController {
         };
     }
 
+    /**
+     * Trả về chuỗi rỗng nếu đầu vào {@code null}, ngược lại trả nguyên chuỗi.
+     * Dùng để chuẩn hoá trường text trong DTO trước khi truyền vào constructor
+     * của entity (vốn không nhận {@code null}).
+     *
+     * @param s chuỗi có thể {@code null}
+     * @return chuỗi an toàn (không bao giờ {@code null})
+     */
     private static String nullSafeStr(String s) { return s == null ? "" : s; }
+
+    /**
+     * Trả về {@code 0} nếu đầu vào {@code null}, ngược lại unbox về {@code int}.
+     * Dùng để chuẩn hoá trường số nguyên trong DTO trước khi truyền vào
+     * constructor của entity (chỉ chấp nhận primitive {@code int}).
+     *
+     * @param i Integer có thể {@code null}
+     * @return giá trị {@code int} an toàn
+     */
     private static int nullSafeInt(Integer i) { return i == null ? 0 : i; }
 }

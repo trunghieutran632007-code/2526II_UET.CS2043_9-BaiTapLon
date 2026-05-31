@@ -84,6 +84,18 @@ public class ItemFormController implements Initializable {
     private static final String CAT_ELE = "ELECTRONICS";
     private static final String CAT_VEH = "VEHICLE";
 
+    /**
+     * Khởi tạo các thành phần tĩnh của form ngay sau khi FXML được nạp.
+     * <p>
+     * Thiết lập danh sách lựa chọn cho 3 ComboBox (loại, tình trạng, chất liệu),
+     * khoảng giá trị + giá trị mặc định cho 4 Spinner (năm sáng tác, năm xe,
+     * tháng bảo hành, số km), đồng thời gắn listener để: (1) chuyển panel
+     * chi tiết khi đổi loại vật phẩm, (2) cập nhật preview khi đổi URL ảnh.
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên FXML
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         cmbCategory.setItems(FXCollections.observableArrayList(CAT_ART, CAT_ELE, CAT_VEH));
@@ -106,6 +118,11 @@ public class ItemFormController implements Initializable {
         txtImageUrl.textProperty().addListener((obs, oldV, newV) -> updateImagePreview(newV));
     }
 
+    /**
+     * Truyền người dùng đang đăng nhập sang form và cập nhật lời chào ở header.
+     *
+     * @param user người dùng hiện tại (thường là Seller)
+     */
     public void setCurrentUser(User user) {
         this.currentUser = user;
         if (lblWelcome != null && user != null) {
@@ -141,6 +158,13 @@ public class ItemFormController implements Initializable {
         this.onSave = onSave;
     }
 
+    /**
+     * Hiển thị panel chi tiết tương ứng với loại vật phẩm đang chọn,
+     * đồng thời ẩn 2 panel còn lại (kèm {@code setManaged(false)} để không
+     * chiếm khoảng trắng trong layout).
+     *
+     * @param category mã danh mục: {@link #CAT_ART}, {@link #CAT_ELE}, {@link #CAT_VEH}
+     */
     private void switchDetailPane(String category) {
         boolean isArt = CAT_ART.equals(category);
         boolean isEle = CAT_ELE.equals(category);
@@ -154,6 +178,18 @@ public class ItemFormController implements Initializable {
         paneVehicle.setManaged(isVeh);
     }
 
+    /**
+     * Đổ dữ liệu của một {@link Item} hiện có vào các ô nhập tương ứng
+     * trên form (chế độ Sửa).
+     * <p>
+     * Tuỳ subclass mà điền vào các trường chuyên biệt: Art → nghệ sĩ + chất liệu;
+     * Electronics → hãng + thời hạn bảo hành; Vehicle → hãng + model + năm + km.
+     * Một số trường không có getter trong entity (vd {@code year} của Art) sẽ
+     * giữ nguyên giá trị mặc định của Spinner.
+     * </p>
+     *
+     * @param item vật phẩm cần lấy dữ liệu để fill lên form
+     */
     private void fillFromItem(Item item) {
         txtName.setText(item.getName());
         txtDescription.setText(item.getDescription());
@@ -176,6 +212,14 @@ public class ItemFormController implements Initializable {
         }
     }
 
+    /**
+     * Mở hộp thoại {@link FileChooser} để người dùng chọn file ảnh từ máy.
+     * <p>
+     * Lọc theo các đuôi ảnh phổ biến (png/jpg/jpeg/gif/bmp). Nếu người dùng
+     * chọn file, đường dẫn được chuyển sang dạng {@code file://} URI và
+     * gán vào {@code txtImageUrl} — listener trên ô này sẽ tự cập nhật preview.
+     * </p>
+     */
     @FXML
     private void handleChooseImage() {
         FileChooser fc = new FileChooser();
@@ -190,11 +234,23 @@ public class ItemFormController implements Initializable {
         }
     }
 
+    /**
+     * Xoá URL ảnh hiện tại trong form (listener sẽ tự xoá preview).
+     */
     @FXML
     private void handleClearImage() {
         txtImageUrl.clear();
     }
 
+    /**
+     * Cập nhật vùng xem trước ảnh theo URL/đường dẫn đầu vào.
+     * <p>
+     * URL rỗng hoặc lỗi đều hiển thị preview trống — không ném ngoại lệ
+     * để form vẫn dùng được khi người dùng đang gõ dở URL.
+     * </p>
+     *
+     * @param url URL hoặc {@code file://} URI của ảnh
+     */
     private void updateImagePreview(String url) {
         if (imgPreview == null) return;
         if (url == null || url.isBlank()) {
@@ -208,6 +264,14 @@ public class ItemFormController implements Initializable {
         }
     }
 
+    /**
+     * Xử lý sự kiện khi người dùng bấm "Lưu".
+     * <p>
+     * Gọi {@link #validate()} để kiểm tra đầu vào; nếu hợp lệ, dựng
+     * {@link Item} qua {@link #buildItem(String)} (đúng subclass), gọi
+     * callback {@link #onSave} (nếu có) rồi quay về danh sách.
+     * </p>
+     */
     @FXML
     private void handleSave() {
         lblError.setText("");
@@ -226,6 +290,16 @@ public class ItemFormController implements Initializable {
         backToList();
     }
 
+    /**
+     * Kiểm tra hợp lệ toàn bộ dữ liệu nhập trên form.
+     * <p>
+     * Kiểm tra các trường chung (loại, tên, tình trạng) trước, sau đó kiểm tra
+     * các trường chuyên biệt theo loại đã chọn (Art: nghệ sĩ + chất liệu;
+     * Electronics: hãng + model; Vehicle: hãng + model).
+     * </p>
+     *
+     * @return chuỗi thông báo lỗi đầu tiên gặp phải, hoặc {@code null} nếu hợp lệ
+     */
     private String validate() {
         if (cmbCategory.getValue() == null)         return "Vui lòng chọn loại vật phẩm.";
         if (txtName.getText().trim().isEmpty())     return "Vui lòng nhập tên vật phẩm.";
@@ -306,11 +380,18 @@ public class ItemFormController implements Initializable {
         };
     }
 
+    /**
+     * Huỷ thao tác, không lưu thay đổi và quay về màn hình danh sách vật phẩm.
+     */
     @FXML
     private void handleCancel() {
         backToList();
     }
 
+    /**
+     * Tải lại {@code seller-items.fxml} và chuyển scene về màn hình danh sách
+     * vật phẩm, giữ nguyên {@link User} hiện tại và trạng thái cửa sổ.
+     */
     private void backToList() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/seller-items.fxml"));

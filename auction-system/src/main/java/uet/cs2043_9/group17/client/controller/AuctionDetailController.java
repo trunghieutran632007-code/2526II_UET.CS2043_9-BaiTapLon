@@ -667,13 +667,10 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
     }
 
     /**
-     * Tô màu badge trạng thái theo từng trạng thái phiên.
-     *
-     * @param s trạng thái phiên cần áp dụng màu
-     */
-    /**
      * Nạp ảnh vật phẩm vào {@link #imgItem} từ URL (http(s)://...) hoặc file:// URI
      * mà seller đã upload qua FileChooser. Trả {@code null} hoặc lỗi đều ẩn ảnh.
+     *
+     * @param url URL hoặc {@code file://} URI của ảnh; có thể {@code null}
      */
     private void loadItemImage(String url) {
         if (imgItem == null) return;
@@ -688,6 +685,16 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
         }
     }
 
+    /**
+     * Tô màu badge trạng thái theo từng trạng thái phiên.
+     * <p>
+     * Bảng màu: xám (OPEN), xanh lá (RUNNING), xanh dương (FINISHED),
+     * xanh teal (PAID), đỏ (CANCELED). Áp CSS inline trực tiếp lên
+     * {@link #lblStatus}.
+     * </p>
+     *
+     * @param s trạng thái phiên cần áp dụng màu
+     */
     private void applyStatusColor(AuctionStatus s) {
         String color = switch (s) {
             case OPEN     -> "#7f8c8d";
@@ -737,6 +744,23 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
 
     // ===== SocketEventListener — nhận realtime từ server =====
 
+    /**
+     * Xử lý sự kiện realtime khi server thông báo có lượt đặt giá mới.
+     * <p>
+     * Bỏ qua event không thuộc phiên đang xem. Mọi cập nhật UI phải chạy trên
+     * JavaFX Application Thread nên được wrap trong {@link Platform#runLater}.
+     * Cập nhật: giá hiện tại, người dẫn đầu, giá tối thiểu lượt kế, biểu đồ
+     * và thêm dòng mới (đầu danh sách) vào bảng lịch sử bid.
+     * </p>
+     *
+     * @param aId            mã phiên đấu giá phát sinh sự kiện
+     * @param price          giá mới nhất sau khi đặt
+     * @param leaderUserId   id của người dẫn đầu mới ("NONE" nếu chưa có)
+     * @param leaderUsername username người dẫn đầu mới
+     * @param bidCount       tổng số lượt đặt giá đến thời điểm hiện tại
+     * @param bidTime        thời điểm đặt giá
+     * @param autoBid        {@code true} nếu là lượt do Auto-bid sinh ra
+     */
     @Override
     public void onBidUpdate(String aId, double price, String leaderUserId,
                             String leaderUsername, int bidCount, LocalDateTime bidTime,
@@ -763,6 +787,17 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
         });
     }
 
+    /**
+     * Xử lý sự kiện anti-sniping: server tự gia hạn thời gian kết thúc của phiên
+     * khi có bid sát giờ chốt.
+     * <p>
+     * Cập nhật {@link #endTime} và label "Kết thúc lúc" để đồng hồ đếm ngược
+     * tự nhảy theo giờ mới ở chu kỳ tick kế tiếp.
+     * </p>
+     *
+     * @param aId    mã phiên đấu giá phát sinh sự kiện
+     * @param newEnd thời điểm kết thúc mới sau khi gia hạn
+     */
     @Override
     public void onTimeExtended(String aId, LocalDateTime newEnd) {
         if (!aId.equals(auctionId)) return;
@@ -773,6 +808,20 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
         });
     }
 
+    /**
+     * Xử lý sự kiện phiên đấu giá đóng (do hết giờ, Seller chốt sớm, hoặc Admin huỷ).
+     * <p>
+     * Dừng timer đếm ngược, cập nhật trạng thái cuối, vô hiệu hoá các ô đặt giá,
+     * cập nhật nút Thanh toán (nếu người xem là winner) và bật Alert thông báo
+     * kết quả cho người dùng.
+     * </p>
+     *
+     * @param aId            mã phiên đấu giá phát sinh sự kiện
+     * @param finalStatus    trạng thái cuối ({@code FINISHED} hoặc {@code CANCELED})
+     * @param winnerUserId   id người thắng phiên ("NONE" nếu không có)
+     * @param winnerUsername username người thắng phiên
+     * @param finalPrice     giá chốt cuối cùng
+     */
     @Override
     public void onAuctionClosed(String aId, String finalStatus,
                                 String winnerUserId, String winnerUsername,
@@ -836,6 +885,17 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
         alert.show();   // non-blocking để không freeze realtime updates
     }
 
+    /**
+     * Nhận thông báo riêng dành cho người vừa bị vượt giá.
+     * <p>
+     * Server gửi sự kiện này tới đúng bidder vừa mất vị trí dẫn đầu;
+     * controller hiển thị thông báo ở footer để người dùng biết và quyết
+     * định có đặt giá tiếp hay không.
+     * </p>
+     *
+     * @param aId      mã phiên đấu giá phát sinh sự kiện
+     * @param newPrice giá mới vừa vượt qua bidder
+     */
     @Override
     public void onOutbid(String aId, double newPrice) {
         if (!aId.equals(auctionId)) return;
@@ -843,6 +903,12 @@ public class AuctionDetailController implements Initializable, Observer, SocketE
                 String.format("Bạn vừa bị vượt giá. Giá mới: %,.0f VNĐ", newPrice)));
     }
 
+    /**
+     * Cập nhật chỉ báo trạng thái kết nối realtime ở footer.
+     *
+     * @param connected {@code true} nếu kết nối socket đang hoạt động,
+     *                  {@code false} nếu đang mất kết nối/thử kết nối lại
+     */
     @Override
     public void onConnectionChanged(boolean connected) {
         Platform.runLater(() -> lblFooterStatus.setText(

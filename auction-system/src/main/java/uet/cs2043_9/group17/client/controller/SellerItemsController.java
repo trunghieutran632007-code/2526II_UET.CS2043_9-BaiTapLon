@@ -73,6 +73,17 @@ public class SellerItemsController implements Initializable {
         return ITEM_STORE;
     }
 
+    /**
+     * Khởi tạo các thành phần tĩnh của giao diện ngay sau khi FXML được nạp.
+     * <p>
+     * Chỉ thiết lập cấu trúc bảng và bộ lọc danh mục — dữ liệu thực tế
+     * sẽ được nạp sau khi {@link #setCurrentUser(User)} được gọi
+     * (vì cần biết Seller hiện tại là ai).
+     * </p>
+     *
+     * @param url đường dẫn tài nguyên FXML
+     * @param rb  gói tài nguyên ngôn ngữ
+     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupTable();
@@ -90,6 +101,14 @@ public class SellerItemsController implements Initializable {
         loadItems();
     }
 
+    /**
+     * Cấu hình các cột của bảng vật phẩm và gắn 2 nút Sửa/Xoá vào cột thao tác.
+     * <p>
+     * Mỗi cột được gắn {@code cellValueFactory} để rút dữ liệu từ {@link ItemRow},
+     * cột thao tác dùng {@link TableCell} tuỳ biến đặt {@link HBox} chứa nút
+     * "Sửa" và "Xoá" với màu sắc + handler tương ứng.
+     * </p>
+     */
     private void setupTable() {
         colId       .setCellValueFactory(d -> new SimpleStringProperty(shortId(d.getValue().id())));
         colName     .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().name()));
@@ -119,6 +138,13 @@ public class SellerItemsController implements Initializable {
         tableItems.setItems(allRows);
     }
 
+    /**
+     * Thiết lập các lựa chọn cho ComboBox lọc theo danh mục vật phẩm.
+     * <p>
+     * Bao gồm "Tất cả" (mặc định) cùng 3 danh mục ART / ELECTRONICS / VEHICLE
+     * khớp với các giá trị enum bên server.
+     * </p>
+     */
     private void setupCategoryFilter() {
         cmbCategory.setItems(FXCollections.observableArrayList(
                 "Tất cả", "ART", "ELECTRONICS", "VEHICLE"
@@ -162,6 +188,14 @@ public class SellerItemsController implements Initializable {
         return id == null ? "" : (id.length() > 8 ? id.substring(0, 8) : id);
     }
 
+    /**
+     * Lọc bảng vật phẩm theo từ khoá tên và danh mục đã chọn.
+     * <p>
+     * Lọc chạy client-side trên {@link #allRows} đã cache (không gọi lại API).
+     * Khớp tên không phân biệt hoa/thường; danh mục so khớp chính xác trừ khi
+     * chọn "Tất cả".
+     * </p>
+     */
     @FXML
     private void handleSearch() {
         String keyword = txtSearch.getText().trim().toLowerCase();
@@ -177,6 +211,14 @@ public class SellerItemsController implements Initializable {
         lblStatus.setText("Tìm thấy " + result.size() + " vật phẩm");
     }
 
+    /**
+     * Đặt lại bộ lọc về trạng thái mặc định và hiển thị lại toàn bộ vật phẩm.
+     * <p>
+     * Không gọi lại API — chỉ trả về bảng đã cache trong {@link #allRows}.
+     * Nếu cần dữ liệu mới nhất từ server, người dùng cần thoát/quay lại
+     * màn hình hoặc dùng nút làm mới khác.
+     * </p>
+     */
     @FXML
     private void handleReset() {
         txtSearch.clear();
@@ -185,11 +227,23 @@ public class SellerItemsController implements Initializable {
         lblStatus.setText("Đã tải " + allRows.size() + " vật phẩm");
     }
 
+    /**
+     * Mở form thêm vật phẩm mới (không truyền item nào để form ở chế độ "Thêm").
+     */
     @FXML
     private void handleAdd() {
         openForm(null);
     }
 
+    /**
+     * Mở form sửa cho một vật phẩm đã chọn từ bảng.
+     * <p>
+     * Tra cứu {@link Item} đầy đủ trong kho theo {@code id} của hàng;
+     * nếu không tìm thấy (vd dữ liệu bị lệch), hiển thị thông báo lỗi.
+     * </p>
+     *
+     * @param row hàng vật phẩm mà người dùng vừa bấm nút "Sửa"
+     */
     private void handleEdit(ItemRow row) {
         Item item = findItemById(row.id());
         if (item == null) {
@@ -199,6 +253,16 @@ public class SellerItemsController implements Initializable {
         openForm(item);
     }
 
+    /**
+     * Xoá một vật phẩm sau khi người dùng xác nhận trên hộp thoại.
+     * <p>
+     * Gọi {@link ApiClient#deleteItem(String)}; nếu server từ chối (vd vật phẩm
+     * đang gắn vào phiên đấu giá đang chạy), hiển thị thông báo ở footer
+     * thay vì xoá khỏi bảng client.
+     * </p>
+     *
+     * @param row hàng vật phẩm mà người dùng yêu cầu xoá
+     */
     private void handleDelete(ItemRow row) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận xoá");
@@ -218,6 +282,17 @@ public class SellerItemsController implements Initializable {
         }
     }
 
+    /**
+     * Tải {@code item-form.fxml} và chuyển scene tới form Thêm/Sửa vật phẩm.
+     * <p>
+     * Truyền {@link User} hiện tại sang form, gán {@code itemToEdit} để form
+     * tự nhận biết đang ở chế độ Thêm ({@code null}) hay Sửa, và đăng ký
+     * callback {@link #onItemSaved(Item, boolean)} để xử lý kết quả lưu.
+     * Giữ nguyên trạng thái cửa sổ nếu đang fullscreen/maximize.
+     * </p>
+     *
+     * @param itemToEdit vật phẩm cần sửa, hoặc {@code null} để thêm mới
+     */
     private void openForm(Item itemToEdit) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/item-form.fxml"));
@@ -263,6 +338,17 @@ public class SellerItemsController implements Initializable {
         loadItems();
     }
 
+    /**
+     * Dựng {@link Dto.CreateItemRequest} từ entity {@link Item} để gửi REST.
+     * <p>
+     * Tuỳ subclass ({@link Art}/{@link Electronics}/{@link Vehicle}) mà điền
+     * các trường chuyên biệt (nghệ sĩ, hãng, năm sản xuất, ...) tương ứng;
+     * các trường không thuộc loại đó được bỏ {@code null}.
+     * </p>
+     *
+     * @param it entity vật phẩm cần gửi lên server
+     * @return DTO request đầy đủ cho cả 3 loại vật phẩm
+     */
     private Dto.CreateItemRequest buildCreateRequest(Item it) {
         String sellerId = currentUser != null ? currentUser.getId() : null;
         String category = it.getCategory();
@@ -286,10 +372,20 @@ public class SellerItemsController implements Initializable {
         );
     }
 
+    /**
+     * Tìm vật phẩm trong kho theo id.
+     *
+     * @param id id của vật phẩm cần tìm
+     * @return vật phẩm khớp đầu tiên, hoặc {@code null} nếu không có
+     */
     private Item findItemById(String id) {
         return ITEM_STORE.stream().filter(i -> i.getId().equals(id)).findFirst().orElse(null);
     }
 
+    /**
+     * Quay về màn hình chính, giữ nguyên người dùng đang đăng nhập và trạng
+     * thái cửa sổ (fullscreen/maximize).
+     */
     @FXML
     private void handleBack() {
         try {
@@ -314,6 +410,15 @@ public class SellerItemsController implements Initializable {
         }
     }
 
+    /**
+     * Đăng xuất và đưa người dùng quay về màn hình đăng nhập.
+     * <p>
+     * Tắt fullscreen/maximize trước khi chuyển scene để cửa sổ login
+     * (cố định kích thước) không bị căng lệch.
+     * </p>
+     *
+     * @throws IOException nếu không thể tải {@code login.fxml}
+     */
     @FXML
     private void handleLogout() throws IOException {
         Parent root = FXMLLoader.load(getClass().getResource("/fxml/login.fxml"));
