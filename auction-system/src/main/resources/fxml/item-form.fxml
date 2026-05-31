@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="uet.cs2043_9.group17.client.controller.ItemFormController"
+            prefWidth="720" prefHeight="640"
+            minWidth="640" minHeight="600">
+
+    <!-- ===== HEADER ===== -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16"
+              style="-fx-background-color: #2d6be4; -fx-padding: 12 24;">
+            <Button text="← Quay lại" onAction="#handleCancel"
+                    style="-fx-background-color: transparent; -fx-text-fill: white;
+                           -fx-font-size: 13px; -fx-cursor: hand;
+                           -fx-border-color: white; -fx-border-radius: 4;"/>
+            <Label fx:id="lblTitle" text="Thêm vật phẩm mới"
+                   style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblWelcome" text="Xin chào, ..."
+                   style="-fx-text-fill: white; -fx-font-size: 13px;"/>
+        </HBox>
+    </top>
+
+    <!-- ===== NỘI DUNG CHÍNH ===== -->
+    <center>
+        <VBox spacing="14" style="-fx-padding: 20;">
+
+            <!-- ===== THÔNG TIN CHUNG ===== -->
+            <Label text="Thông tin chung"
+                   style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d6be4;"/>
+
+            <GridPane hgap="12" vgap="10">
+                <padding><Insets top="4" right="4" bottom="4" left="4"/></padding>
+
+                <Label text="Loại vật phẩm *"  GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="cmbCategory" prefWidth="240"
+                          GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                <Label text="Tên vật phẩm *"  GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtName" promptText="Ví dụ: iPhone 15 Pro Max"
+                           GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
+
+                <Label text="Mô tả"           GridPane.rowIndex="2" GridPane.columnIndex="0"
+                       GridPane.valignment="TOP"/>
+                <TextArea fx:id="txtDescription" prefRowCount="3" wrapText="true"
+                          promptText="Mô tả chi tiết về vật phẩm..."
+                          GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
+
+                <Label text="Ảnh sản phẩm"    GridPane.rowIndex="3" GridPane.columnIndex="0"
+                       GridPane.valignment="TOP"/>
+                <VBox spacing="6" GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="2">
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <TextField fx:id="txtImageUrl"
+                                   promptText="https://... hoặc bấm 'Chọn ảnh' để upload từ máy"
+                                   HBox.hgrow="ALWAYS"/>
+                        <Button text="📁 Chọn ảnh" onAction="#handleChooseImage"
+                                style="-fx-cursor: hand; -fx-background-color: #2d6be4;
+                                       -fx-text-fill: white; -fx-background-radius: 4;"/>
+                        <Button text="✖" onAction="#handleClearImage"
+                                style="-fx-cursor: hand; -fx-background-color: #7f8c8d;
+                                       -fx-text-fill: white; -fx-background-radius: 4;"/>
+                    </HBox>
+                    <StackPane prefWidth="180" prefHeight="120"
+                               style="-fx-background-color: #f8f9fa; -fx-border-color: #ddd;
+                                      -fx-border-radius: 4; -fx-background-radius: 4;">
+                        <ImageView fx:id="imgPreview" fitWidth="170" fitHeight="110"
+                                   preserveRatio="true"/>
+                    </StackPane>
+                </VBox>
+
+                <Label text="Tình trạng *"    GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="cmbCondition" prefWidth="240"
+                          GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+            </GridPane>
+
+            <!-- ===== THÔNG TIN THEO LOẠI ===== -->
+            <Label text="Thông tin chi tiết"
+                   style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d6be4;"/>
+
+            <StackPane fx:id="stackDetails">
+
+                <!-- Pane ART -->
+                <VBox fx:id="paneArt" spacing="10" visible="false" managed="false">
+                    <GridPane hgap="12" vgap="10">
+                        <Label text="Nghệ sĩ *"     GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtArtist" promptText="Tên tác giả"
+                                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                        <Label text="Năm sáng tác"  GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <Spinner fx:id="spnArtYear" editable="true" prefWidth="120"
+                                 GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                        <Label text="Chất liệu *"   GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <ComboBox fx:id="cmbMedium" prefWidth="240"
+                                  GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Pane ELECTRONICS -->
+                <VBox fx:id="paneElectronics" spacing="10" visible="false" managed="false">
+                    <GridPane hgap="12" vgap="10">
+                        <Label text="Hãng *"         GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtBrand" promptText="Apple, Samsung, ..."
+                                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                        <Label text="Model *"        GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtElecModel" promptText="iPhone 15 Pro Max"
+                                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                        <Label text="Bảo hành (tháng)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <Spinner fx:id="spnWarranty" editable="true" prefWidth="120"
+                                 GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Pane VEHICLE -->
+                <VBox fx:id="paneVehicle" spacing="10" visible="false" managed="false">
+                    <GridPane hgap="12" vgap="10">
+                        <Label text="Hãng *"         GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="txtMake" promptText="Toyota, Honda, ..."
+                                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                        <Label text="Model *"        GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                        <TextField fx:id="txtVehModel" promptText="Camry, Civic, ..."
+                                   GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                        <Label text="Năm sản xuất"   GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <Spinner fx:id="spnVehYear" editable="true" prefWidth="120"
+                                 GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                        <Label text="Số km đã đi"    GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                        <Spinner fx:id="spnMileage" editable="true" prefWidth="120"
+                                 GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+                    </GridPane>
+                </VBox>
+
+            </StackPane>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <!-- ===== THÔNG BÁO LỖI ===== -->
+            <Label fx:id="lblError" wrapText="true"
+                   style="-fx-text-fill: #c0392b; -fx-font-size: 12px;"/>
+
+            <!-- ===== NÚT HÀNH ĐỘNG ===== -->
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Button text="Huỷ" onAction="#handleCancel"
+                        style="-fx-background-color: #7f8c8d; -fx-text-fill: white;
+                               -fx-cursor: hand; -fx-background-radius: 4;
+                               -fx-padding: 8 18;"/>
+                <Button fx:id="btnSave" text="💾 Lưu" onAction="#handleSave"
+                        style="-fx-background-color: #27ae60; -fx-text-fill: white;
+                               -fx-cursor: hand; -fx-background-radius: 4;
+                               -fx-font-weight: bold; -fx-padding: 8 18;"/>
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

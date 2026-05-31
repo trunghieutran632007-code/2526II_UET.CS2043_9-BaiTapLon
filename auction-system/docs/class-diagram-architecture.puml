@@ -1,0 +1,286 @@
+@startuml class-diagram-architecture
+allowmixing
+' ============================================================
+'  SƠ ĐỒ 2 — ARCHITECTURE / LAYERED CLASS DIAGRAM
+'  Thể hiện kiến trúc client-server phân tầng:
+'    Client (UI + Net) --HTTP/Socket--> Server (REST + Socket)
+'                                       Service --> DAO --> DB
+'  Render: plantuml class-diagram-architecture.puml
+' ============================================================
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+hide empty members
+
+' =====================================================
+'  CLIENT SIDE
+' =====================================================
+package "client" <<Frame>> {
+
+  package "client.app" {
+    class Main {
+      + main(args: String[]): void
+      + start(stage: Stage): void
+    }
+    class Launcher {
+      + main(args: String[]): void
+    }
+    Launcher ..> Main
+  }
+
+  package "client.controller" {
+    class LoginController {
+      + onLoginClick(): void
+      + onRegisterClick(): void
+    }
+    class MainController {
+      + initialize(): void
+      + loadAuctions(): void
+    }
+    class AuctionDetailController {
+      + initialize(): void
+      + onPlaceBid(): void
+      + onEnableAutoBid(): void
+    }
+    note bottom of AuctionDetailController
+      Các Controller khác (Admin,
+      SellerItems, ItemForm,
+      AuctionForm, Payment, Card,
+      Register, Database) có cấu
+      trúc tương tự — gọi ApiClient
+      và lắng nghe SocketSubscriber.
+    end note
+  }
+
+  package "client.net" {
+    class ApiClient <<Singleton>> {
+      - baseUrl: String
+      - authToken: String
+      - currentUser: UserDto
+      + getInstance(): ApiClient
+      + login(u: String, p: String): LoginResponse
+      + register(...): UserDto
+      + listAuctions(): List<AuctionSummaryDto>
+      + getAuction(id: String): AuctionDetailDto
+      + createAuction(req): AuctionDetailDto
+      + placeBid(id, amount, auto): BidDto
+      + saveAutoBid(id, max, inc): AutoBidConfigDto
+      + listMyItems(): List<ItemDto>
+      + listUsers(): List<UserDto>
+    }
+    class SocketSubscriber <<Singleton>> {
+      + getInstance(): SocketSubscriber
+      + connect(userId, token): void
+      + subscribe(auctionId): void
+      + unsubscribe(auctionId): void
+      + addListener(l: SocketEventListener): void
+    }
+    interface SocketEventListener {
+      + onBidPlaced(...): void
+      + onAuctionClosed(...): void
+      + onAuctionUpdated(...): void
+    }
+    SocketSubscriber o-- "*" SocketEventListener : listeners
+  }
+}
+
+' =====================================================
+'  SERVER SIDE
+' =====================================================
+package "server" <<Frame>> {
+
+  class ServerMain {
+    + main(args: String[]): void
+  }
+
+  package "server.rest" {
+    class RestServer {
+      + start(port: int): void
+      + stop(): void
+    }
+    class AuthApi {
+      + login(req): LoginResponse
+      + register(req): UserDto
+    }
+    class AuctionApi {
+      + list(): List<AuctionSummaryDto>
+      + get(id): AuctionDetailDto
+      + create(req): AuctionDetailDto
+      + close(id): AuctionDetailDto
+    }
+    class BidApi {
+      + place(auctionId, req): BidDto
+      + autoBid(auctionId, req): AutoBidConfigDto
+    }
+    class ItemApi {
+      + listMine(): List<ItemDto>
+      + create(req): ItemDto
+    }
+    class AdminApi {
+      + listUsers(): List<UserDto>
+      + setSuspended(id, flag): boolean
+    }
+    RestServer o-- AuthApi
+    RestServer o-- AuctionApi
+    RestServer o-- BidApi
+    RestServer o-- ItemApi
+    RestServer o-- AdminApi
+  }
+
+  package "server.socket" {
+    class SocketServer {
+      + start(port: int): void
+      + stop(): void
+    }
+    class ClientSession {
+      - userId: String
+      + send(msg: String): void
+    }
+    class SocketBroadcaster {
+      + broadcast(auctionId, msg): void
+      + register(session: ClientSession): void
+    }
+    class Protocol {
+      + encode(...): String
+      + decode(line: String): Message
+    }
+    SocketServer o-- "*" ClientSession
+    SocketServer --> SocketBroadcaster
+    SocketServer ..> Protocol
+  }
+
+  package "server.service" {
+    class AuctionRegistry {
+      + get(auctionId): Optional<Auction>
+      + register(a: Auction): void
+      + evict(auctionId): void
+    }
+    class AutoBidManager {
+      + saveConfig(auctionId, cfg): boolean
+      + cancelConfig(auctionId, bidderId): boolean
+      + update(a: Auction): void
+    }
+    class SessionManager {
+      + issueToken(userId): String
+      + verifyToken(token): Optional<String>
+      + revoke(token): void
+    }
+  }
+
+  package "server.dao" {
+    interface UserDAO {
+      + findById(uid): Optional<User>
+      + findByUsername(u): Optional<User>
+      + validateLogin(u, p): Optional<User>
+      + insert(user, rawPwd): boolean
+      + setSuspended(uid, flag): boolean
+    }
+    interface AuctionDAO {
+      + findById(id): Optional<Auction>
+      + findAll(): List<Auction>
+      + insert(a): boolean
+      + updatePriceAndLeader(...): boolean
+      + updateStatus(id, st): boolean
+    }
+    interface ItemDAO {
+      + findById(id): Optional<Item>
+      + findBySellerId(sid): List<Item>
+      + insert(i): boolean
+    }
+    interface BidDAO {
+      + findByAuctionId(aid): List<BidTransaction>
+      + insert(aid, bid): boolean
+      + markOutbid(aid, amount): boolean
+    }
+    interface AutoBidConfigDAO {
+      + findByAuctionId(aid): List<AutoBidConfig>
+      + upsert(aid, cfg): boolean
+      + delete(aid, bidderId): boolean
+    }
+
+    class UserDAOJdbc
+    class AuctionDAOJdbc
+    class ItemDAOJdbc
+    class BidDAOJdbc
+    class AutoBidConfigDAOJdbc
+
+    UserDAOJdbc       ..|> UserDAO
+    AuctionDAOJdbc    ..|> AuctionDAO
+    ItemDAOJdbc       ..|> ItemDAO
+    BidDAOJdbc        ..|> BidDAO
+    AutoBidConfigDAOJdbc ..|> AutoBidConfigDAO
+  }
+
+  package "server.db" {
+    class ConnectionPool <<Singleton>> {
+      + getConnection(): Connection
+      + shutdown(): void
+    }
+  }
+
+  database "MySQL" as DB
+
+  ServerMain --> RestServer
+  ServerMain --> SocketServer
+  ServerMain --> AuctionRegistry
+  ServerMain --> AutoBidManager
+  ServerMain --> SessionManager
+}
+
+' =====================================================
+'  QUAN HỆ XUYÊN TẦNG
+' =====================================================
+
+' Client controller -> ApiClient / SocketSubscriber
+LoginController          ..> ApiClient
+MainController           ..> ApiClient
+MainController           ..> SocketSubscriber
+AuctionDetailController  ..> ApiClient
+AuctionDetailController  ..> SocketSubscriber
+
+' Client <-> Server qua mạng
+ApiClient -[#blue]-> RestServer : HTTP/JSON
+SocketSubscriber <-[#green]- SocketBroadcaster : TCP push events
+
+' REST handler -> Service / DAO
+AuthApi     ..> UserDAO
+AuthApi     ..> SessionManager
+AuctionApi  ..> AuctionDAO
+AuctionApi  ..> AuctionRegistry
+BidApi      ..> AuctionRegistry
+BidApi      ..> BidDAO
+BidApi      ..> AutoBidManager
+ItemApi     ..> ItemDAO
+AdminApi    ..> UserDAO
+
+' Service -> DAO
+AuctionRegistry ..> AuctionDAO
+AutoBidManager  ..> AutoBidConfigDAO
+AutoBidManager  ..> AuctionDAO
+AutoBidManager  ..> BidDAO
+
+' Auction broadcast -> Socket
+AuctionRegistry --> SocketBroadcaster : push update
+
+' DAO -> DB
+UserDAOJdbc          ..> ConnectionPool
+AuctionDAOJdbc       ..> ConnectionPool
+ItemDAOJdbc          ..> ConnectionPool
+BidDAOJdbc           ..> ConnectionPool
+AutoBidConfigDAOJdbc ..> ConnectionPool
+ConnectionPool --> DB
+
+' ---------- Ghi chú ----------
+note as N1
+  **Kiến trúc 3 tầng:**
+   1. UI Controller (JavaFX)
+   2. REST handler / Socket broadcaster
+   3. Service → DAO → DB
+
+  Hai kênh truyền giữa client và server:
+   • HTTP/JSON (request-response) — qua ApiClient
+   • TCP socket (server push) — qua SocketSubscriber
+end note
+
+@enduml

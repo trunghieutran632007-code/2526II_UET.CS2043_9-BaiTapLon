@@ -1,0 +1,20 @@
+# Mặc định: tự nhận diện file text, chuẩn hoá về LF khi commit.
+# Giúp tránh "diff giả" do thành viên dùng Windows (CRLF) và macOS/Linux (LF) khác nhau.
+* text=auto eol=lf
+
+# Shell script BẮT BUỘC LF (CRLF sẽ làm bash báo lỗi "bad interpreter").
+*.sh   text eol=lf
+
+# Script Windows BẮT BUỘC CRLF.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# File nhị phân — không động vào.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.jar  binary
+*.zip  binary
