@@ -42,7 +42,6 @@ Phạm vi triển khai theo mô hình **Client–Server** chạy trên cùng má
 - **JavaFX 21.0.6** (`javafx-controls`, `javafx-fxml`) — GUI client
 - **MySQL Connector/J 8.3.0** — JDBC driver
 - **Gson 2.10.1** — Serialize/deserialize JSON cho REST API
-- **jBCrypt 0.4** — Hash mật khẩu
 - **JUnit 5.10** — Unit test
 - **maven-shade-plugin 3.5.1** — Đóng gói fat JAR
 
@@ -125,8 +124,10 @@ java -jar auction-system/target/server.jar
 Từ thư mục `auction-system/`:
 
 ```bash
+mvn clean package
 mvn clean package -DskipTests
 ```
+(1 trong 2 cách: có test và skip test)
 
 Sau khi build thành công, **2 file fat JAR** xuất hiện tại:
 
@@ -199,7 +200,7 @@ Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-syste
 | 1 | Triển khai các lớp chính (User, Bidder/Seller/Admin, Item, Auction, BidTransaction…) | ✅ | `model/entity/` (13 entity, đủ cây kế thừa `User → Bidder/Seller/Admin`, `Item → Art/Electronics/Vehicle`) |
 | 2 | 4 nguyên tắc OOP (Encapsulation, Inheritance, Polymorphism, Abstraction) | ✅ | Abstract class `Entity`, `User`, `Item`; interface `Observer`, `ItemFactory`, các DAO interface |
 | 3 | Áp dụng design pattern phù hợp | ✅ | **Singleton** (`ApiClient`, `SocketSubscriber`), **Factory Method** (`ArtFactory`/`ElectronicsFactory`/`VehicleFactory`), **Observer** (`Subject`/`Observer` + `SocketBroadcaster`), **DAO** |
-| 4 | Quản lý người dùng, sản phẩm | ✅ | Đăng ký/đăng nhập bcrypt, 3 role; CRUD item — `server/rest/AuthApi.java`, `ItemApi.java`, `AdminApi.java` |
+| 4 | Quản lý người dùng, sản phẩm | ✅ | Đăng ký/đăng nhập (plain text), 3 role; CRUD item — `server/rest/AuthApi.java`, `ItemApi.java`, `AdminApi.java` |
 | 5 | Chức năng đấu giá (tạo phiên, bid, status `OPEN→RUNNING→FINISHED→PAID/CANCELED`, tự đóng khi hết giờ) | ✅ | `Auction.scheduleCloseTask()` dùng `SCHEDULER` tự đóng phiên; `AuctionApi.java`, `BidApi.java` |
 | 6 | Xử lý lỗi & ngoại lệ | ✅ | Validate trong `Auction.placeBid()`, error response chuẩn trong các REST API |
 | 7 | Concurrent bidding an toàn (chống lost update, rollback, race condition) | ✅ | `synchronized` trên `placeBid`, `extendTime`, `close`, `start` trong `Auction.java` |
@@ -247,8 +248,8 @@ sed -i 's/\r$//' auction-system/run-*.sh
 
 ## 9. Báo cáo PDF & Video demo
 
-- **Báo cáo PDF**: _(đang cập nhật)_
-- **Video demo**: _(đang cập nhật)_
+- **Báo cáo PDF**: <https://drive.google.com/drive/folders/1GwqVU3CizIq1TYDPZ8RYpYK-zNowyGl_?usp=drive_link>
+- **Video demo**: <https://drive.google.com/drive/folders/1Y6JD6LiOujiF76wDCgnpmq9Kg4hdaZr4?usp=drive_link>
 
 ## 10. Tài liệu nội bộ
 

@@ -143,6 +143,8 @@ public class AutoBidManager implements Observer {
         AtomicBoolean lock = busy.computeIfAbsent(aid, k -> new AtomicBoolean(false));
         if (!lock.compareAndSet(false, true)) {
             // Đang xử lý vòng auto-bid trước — bỏ qua để không lặp vô hạn
+            //Nếu đang có auto bid xử lý (đang bận-true) --> bỏ qua (return)
+            //Nếu không có auto bid đang xử lý (không bận-false) --> tryAutoBid
             return;
         }
         try {

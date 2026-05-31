@@ -12,6 +12,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
+ * DEMO- KHI TEST NÊN CHỌN PHƯƠNG THỨC GIẢ LẬP THANH TOÁN
  * Triển khai {@link PaymentService} cho cổng thanh toán VNPay.
  * <p>
  * Tham khảo tài liệu sandbox VNPay: build URL thanh toán gồm các trường
@@ -21,15 +22,10 @@ import java.util.logging.Logger;
  * tên, cuối cùng đính kèm chữ ký {@code vnp_SecureHash}.
  * </p>
  * <p>
- * <b>Lưu ý nhóm:</b> {@link #TMN_CODE} và {@link #HASH_SECRET} hiện là
- * placeholder. Sau khi nhóm đăng ký tài khoản merchant trên
- * <a href="https://sandbox.vnpayment.vn/devreg/">sandbox VNPay</a>,
- * thay 2 hằng số này bằng credentials thật. Endpoint sandbox + return URL
- * cũng nên đổi sang địa chỉ server khi đã có kiến trúc Client-Server.
- * </p>
  *
- * @author Nhóm 17 - CS2043
- * @version 1.0
+ *
+ *
+ *
  */
 public class VnpayPaymentService implements PaymentService {
 
