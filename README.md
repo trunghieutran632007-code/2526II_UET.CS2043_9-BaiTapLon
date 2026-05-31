@@ -32,10 +32,12 @@ Phạm vi triển khai theo mô hình **Client–Server** chạy trên cùng má
 
 | Thành phần | Phiên bản tối thiểu | Ghi chú |
 | :--- | :--- | :--- |
-| **Java JDK** | 17+ (khuyến nghị 21+) | Project compile target Java 25 — cần JDK 25 để build từ source. Đã build sẵn jar thì JDK 17+ chạy được. Kiểm tra: `java -version` |
+| **Java JDK** | 25 | Project compile target Java 25 — cần JDK 25 để build từ source. Đã build sẵn jar thì JDK 17+ chạy được. Kiểm tra: `java -version` |
 | **Maven** | 3.6+ | Build & quản lý dependency. Kiểm tra: `mvn -version` |
 | **MySQL** | 8.0+ | Chạy ở `localhost:3306`. Bắt buộc — xem mục 4 |
-| **Bash** | — | macOS/Linux có sẵn. **Windows phải cài [Git for Windows](https://git-scm.com/download/win)** để có Git Bash (chỉ cần cho `run-*.sh`; nếu chạy bằng `java -jar` thì không cần) |
+| **REST API** | | Client gửi yêu cầu đến server qua REST|
+| **SOCKET TCP**| | Server gửi respone về client qua Socket|
+
 
 **Thư viện chính** (xem `auction-system/pom.xml`):
 
@@ -128,7 +130,6 @@ mvn clean package
 mvn clean package -DskipTests
 ```
 (1 trong 2 cách: có test và skip test)
-
 Sau khi build thành công, **2 file fat JAR** xuất hiện tại:
 
 | File | Kích thước | Main-Class | Mục đích |
@@ -140,7 +141,7 @@ Sau khi build thành công, **2 file fat JAR** xuất hiện tại:
 
 ## 6. Hướng dẫn chạy
 
-### 6.1 Cách chạy chính (dùng fat JAR — phù hợp khi chấm bài)
+### 6.1 Cách chạy chính (dùng fat JAR)
 
 Mở **2 cửa sổ terminal**, đảm bảo MySQL đã chạy:
 
@@ -165,7 +166,7 @@ java -Dapi.base=http://192.168.1.10:7070 \
      -jar target/client.jar
 ```
 
-### 6.2 Cách chạy dùng script bash (tiện cho developer)
+### 6.2 Cách chạy dùng script bash (lúc dev)
 
 Script sẽ tự build lại bằng `mvn clean package` rồi chạy từ classpath — chậm hơn `java -jar` 1 lần build nhưng cập nhật ngay code mới mỗi lần chạy:
 
@@ -187,7 +188,6 @@ cd auction-system
 | **Linux** (Ubuntu/Fedora/...) | ✅ | ✅ (gnome-terminal/konsole/xterm) |
 | **Windows + Git Bash** | ✅ | ✅ |
 | **Windows + PowerShell/cmd** | ✅ | ❌ (cài Git Bash) |
-| **Windows + WSL** | ⚠️ JavaFX cần X server | ⚠️ |
 
 ## 7. Danh sách chức năng đã hoàn thành
 
@@ -215,43 +215,18 @@ Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-syste
 
 | # | Nội dung đánh giá | Tình trạng | Dẫn chứng |
 | :---: | :--- | :---: | :--- |
-| 14 | Auto-Bidding (maxBid, increment, priority queue) | ✅ | `server/service/AutoBidManager.java` — có maxBid, increment, `priorityComparator()` (sort theo maxBid + thời gian đăng ký). Cascade auto-bid: xem `docs/Phan-tich-Cascade-AutoBid.md`. _Note: dùng `Comparator` + sort thay vì `PriorityQueue` class, nhưng đáp ứng yêu cầu logic ưu tiên._ |
+| 14 | Auto-Bidding (maxBid, increment, priority queue) | ⚠️ | `server/service/AutoBidManager.java` — có maxBid, increment, `priorityComparator()` (sort theo maxBid + thời gian đăng ký). Chỉ có áp dụng với những bid trước đó được đặt thủ công |
 | 15 | Anti-sniping (gia hạn phiên khi bid phút cuối) | ✅ | `Auction.placeBid()` dòng 196: nếu bid trong 30s cuối → `extendTime(30)` |
 | 16 | Bid History Visualization (line chart realtime) | ✅ | `auction-detail.fxml` có `LineChart bidChart`; `AuctionDetailController` add point mỗi khi nhận event socket |
-| 17 | Tự sáng tạo: Tích hợp thanh toán VNPay | ✅ | `payment/VnpayPaymentService.java`, `client/controller/PaymentController.java`, `payment.fxml` |
 
-### Tổng kết
 
-- **Chức năng bắt buộc**: 13/13 mục ✅
-- **Chức năng nâng cao**: 4/4 mục ✅
 
-## 8. Troubleshoot thường gặp
-
-**`'mvn' is not recognized` / `mvn: command not found`** — chưa cài Maven hoặc chưa thêm vào PATH. Tải [Maven](https://maven.apache.org/download.cgi) và thêm `MAVEN_HOME/bin` vào PATH.
-
-**`Error: JavaFX runtime components are missing`** — đang chạy nhầm `Main` thay vì `Launcher`. Khi dùng jar thì `java -jar client.jar` đã tự gọi `Launcher` (đã set trong manifest). Nếu vẫn lỗi, kiểm tra Java đang dùng có phải Java 17+ không (`java -version`).
-
-**`Communications link failure` / `Access denied for user`** — MySQL chưa chạy hoặc sai user/password. Khởi động MySQL service và check lại user/password (xem mục 4 để override).
-
-**`Unknown database 'my_app'`** — chưa import `schema.sql`. Chạy: `mysql -u root -p < auction-system/schema.sql`.
-
-**`Address already in use: 7070` (hoặc 7071)** — port đã bị chiếm bởi instance server cũ chưa tắt. Tìm process đang dùng:
-- macOS/Linux: `lsof -i :7070` rồi `kill -9 <PID>`
-- Windows (Git Bash): `netstat -ano | grep 7070`
-
-**Bash báo `bad interpreter: No such file or directory`** — file `.sh` bị CRLF do Git on Windows. Đã có cơ chế self-heal trong script tự fix lần chạy đầu; nếu vẫn lỗi, chạy thủ công:
-```bash
-sed -i 's/\r$//' auction-system/run-*.sh
-```
-
-**`UnsatisfiedLinkError: libprism_*.dylib ... incompatible architecture`** — jar được build trên Mac Intel nhưng đang chạy trên Mac M1 (hoặc ngược lại). Build lại trên đúng OS đích: `mvn clean package -DskipTests`.
-
-## 9. Báo cáo PDF & Video demo
+## 8. Báo cáo PDF & Video demo
 
 - **Báo cáo PDF**: <https://drive.google.com/drive/folders/1GwqVU3CizIq1TYDPZ8RYpYK-zNowyGl_?usp=drive_link>
 - **Video demo**: <https://drive.google.com/drive/folders/1Y6JD6LiOujiF76wDCgnpmq9Kg4hdaZr4?usp=drive_link>
 
-## 10. Tài liệu nội bộ
+## 9. Tài liệu
 
 - `auction-system/docs/Phan-tich-Cascade-AutoBid.md` — phân tích chi tiết thuật toán AutoBid khi nhiều bidder cùng cấu hình
 - `auction-system/docs/class-diagram-architecture.puml` — sơ đồ kiến trúc tổng thể (PlantUML)
