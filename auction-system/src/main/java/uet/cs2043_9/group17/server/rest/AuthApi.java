@@ -10,17 +10,26 @@ import uet.cs2043_9.group17.server.util.Dto;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Endpoint xác thực và đăng ký tài khoản.
  * <ul>
  *   <li>{@code POST /auth/login}    — body: {username, password} → trả {token, user}</li>
- *   <li>{@code POST /auth/register} — body: {username, email, password, role} → trả 201 hoặc 409</li>
+ *   <li>{@code POST /auth/register} — body: {username, email, password, role} → trả 201, 400 hoặc 409</li>
  *   <li>{@code POST /auth/logout}   — header {@code X-Auth-Token} → revoke token</li>
  * </ul>
  */
 public class AuthApi {
+
+    /**
+     * Các role được phép tự đăng ký. ADMIN cố ý không có ở đây: tài khoản Admin chỉ
+     * được tạo từ seed DB ({@code schema.sql}) hoặc do Admin khác cấp qua
+     * {@code POST /admin/users/{id}/role}. Không được tin vào việc client chỉ cho chọn
+     * BIDDER/SELLER — ai cũng có thể gọi thẳng API.
+     */
+    private static final Set<String> SELF_REGISTER_ROLES = Set.of("BIDDER", "SELLER");
 
     private final UserDAO userDAO;
     private final SessionManager sessions;
@@ -94,10 +103,11 @@ public class AuthApi {
      * </p>
      * <ol>
      *   <li>Validate body: phải đủ {@code username}, {@code email}, {@code password} → 400.</li>
+     *   <li>Validate {@code role}: chỉ BIDDER hoặc SELLER (mặc định BIDDER nếu không
+     *       truyền) → 400 với mọi giá trị khác, kể cả ADMIN.</li>
      *   <li>Check trùng username → 409 code {@code USERNAME_TAKEN}.</li>
      *   <li>Check trùng email → 409 code {@code EMAIL_TAKEN}.</li>
-     *   <li>Dựng đối tượng {@link Seller} hoặc {@link Bidder} tuỳ {@code role}
-     *       (mặc định BIDDER nếu không truyền).</li>
+     *   <li>Dựng đối tượng {@link Seller} hoặc {@link Bidder} tuỳ {@code role}.</li>
      *   <li>Insert qua {@link UserDAO#insert} → 500 nếu DB lỗi.</li>
      *   <li>Trả 201 với DTO của user vừa tạo (không kèm password).</li>
      * </ol>
@@ -111,6 +121,12 @@ public class AuthApi {
             ctx.badRequest("Thiếu trường bắt buộc");
             return;
         }
+        String role = (req.role() == null || req.role().isBlank())
+                ? "BIDDER" : req.role().trim().toUpperCase();
+        if (!SELF_REGISTER_ROLES.contains(role)) {
+            ctx.badRequest("Role không hợp lệ — chỉ được đăng ký BIDDER hoặc SELLER");
+            return;
+        }
         if (userDAO.usernameExists(req.username())) {
             ctx.error(409, "USERNAME_TAKEN", "Tên đăng nhập đã tồn tại");
             return;
@@ -120,7 +136,6 @@ public class AuthApi {
             return;
         }
 
-        String role = req.role() == null ? "BIDDER" : req.role().toUpperCase();
         String uid = UUID.randomUUID().toString();
         LocalDateTime now = LocalDateTime.now();
 

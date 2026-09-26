@@ -23,4 +23,6 @@ module uet.cs2043_9.group17 {
     opens uet.cs2043_9.group17.factory to javafx.fxml;
     exports uet.cs2043_9.group17.payment;
     opens uet.cs2043_9.group17.payment to javafx.fxml;
+    // Gson cần reflection vào các record DTO khi chạy trên module path (vd khi Maven chạy test)
+    opens uet.cs2043_9.group17.server.util to com.google.gson;
 }

@@ -198,6 +198,17 @@ public class RestServer {
         System.out.println("[RestServer] Stopped");
     }
 
+    /**
+     * Cổng thực sự đang lắng nghe. Khác {@code port} truyền vào constructor khi
+     * khởi tạo với port {@code 0} (hệ điều hành tự chọn cổng trống) — cách test
+     * dùng để chạy server thật mà không đụng cổng 7070.
+     *
+     * @return cổng đã bind sau {@link #start()}; trước đó trả về cổng cấu hình
+     */
+    public int boundPort() {
+        return http != null ? http.getAddress().getPort() : port;
+    }
+
     private void dispatch(HttpExchange ex) throws IOException {
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getPath();
