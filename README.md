@@ -201,14 +201,14 @@ Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-syste
 | 2 | 4 nguyên tắc OOP (Encapsulation, Inheritance, Polymorphism, Abstraction) | ✅ | Abstract class `Entity`, `User`, `Item`; interface `Observer`, `ItemFactory`, các DAO interface |
 | 3 | Áp dụng design pattern phù hợp | ✅ | **Singleton** (`ApiClient`, `SocketSubscriber`), **Factory Method** (`ArtFactory`/`ElectronicsFactory`/`VehicleFactory`), **Observer** (`Subject`/`Observer` + `SocketBroadcaster`), **DAO** |
 | 4 | Quản lý người dùng, sản phẩm | ✅ | Đăng ký/đăng nhập (plain text), 3 role; CRUD item — `server/rest/AuthApi.java`, `ItemApi.java`, `AdminApi.java` |
-| 5 | Chức năng đấu giá (tạo phiên, bid, status `OPEN→RUNNING→FINISHED→PAID/CANCELED`, tự đóng khi hết giờ) | ✅ | `Auction.scheduleCloseTask()` dùng `SCHEDULER` tự đóng phiên; `AuctionApi.java`, `BidApi.java` |
+| 5 | Chức năng đấu giá (tạo phiên, bid, status `OPEN→RUNNING→FINISHED→PAID/CANCELED`, tự đóng khi hết giờ) | ✅ | `Auction.scheduleCloseTask()` dùng `SCHEDULER` tự đóng phiên; `AuctionStatusPersister` ghi mọi lần đổi trạng thái xuống DB; khi khởi động `AuctionRegistry.loadActive()` đóng các phiên đã quá giờ lúc server tắt; `AuctionApi.java`, `BidApi.java` |
 | 6 | Xử lý lỗi & ngoại lệ | ✅ | Validate trong `Auction.placeBid()`, error response chuẩn trong các REST API |
 | 7 | Concurrent bidding an toàn (chống lost update, rollback, race condition) | ✅ | `synchronized` trên `placeBid`, `extendTime`, `close`, `start` trong `Auction.java` |
 | 8 | Realtime update qua Observer/Socket | ✅ | Socket TCP port 7071 (`SocketServer`), Observer pattern (`SocketBroadcaster` quan sát `Auction`) |
 | 9 | Kiến trúc Client–Server rõ ràng | ✅ | Server: REST 7070 + Socket 7071. Client JavaFX chỉ gọi server, không truy cập DB |
 | 10 | MVC (JavaFX+FXML client; Controller-Model-DAO server) | ✅ | 10 FXML + 10 controller client; 5 REST API + Service + 5 DAO server |
 | 11 | Maven, coding convention, mã sạch | ✅ | `pom.xml` với `maven-shade-plugin`; JavaDoc tiếng Việt đầy đủ; tách interface/impl rõ ràng |
-| 12 | Unit Test JUnit cho logic quan trọng | ✅ | 4 test file: `AuctionTest`, `AutoBidConfigTest`, `VnpayPaymentServiceTest`, `ProtocolTest` |
+| 12 | Unit Test JUnit cho logic quan trọng | ✅ | 7 test file: `AuctionTest`, `AutoBidConfigTest`, `VnpayPaymentServiceTest`, `ProtocolTest`, `AuthApiTest` (REST thật trên cổng ngẫu nhiên), `AutoBidManagerTest`, `AuctionRegistryTest` |
 | 13 | CI/CD GitHub Actions + test tự động | ✅ | `.github/workflows/ci.yml` (build + test mỗi push/PR) |
 
 ### Chức năng nâng cao (project có 4/4 mục)

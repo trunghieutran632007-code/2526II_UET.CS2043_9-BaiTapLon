@@ -1,9 +1,11 @@
 package uet.cs2043_9.group17.server.service;
 
 import uet.cs2043_9.group17.model.entity.Auction;
+import uet.cs2043_9.group17.model.entity.AuctionStatus;
 import uet.cs2043_9.group17.observer.Observer;
 import uet.cs2043_9.group17.server.dao.AuctionDAO;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Registry lazy-load: lần đầu gọi {@link #get(String)} sẽ {@code findById}
  * qua DAO + gắn observer mặc định (vd {@code SocketBroadcaster}); lần sau
  * dùng cache. Khi muốn force-reload (DB bị sửa từ ngoài), gọi {@link #evict}.
+ * Lúc server khởi động, {@link #loadActive()} nạp sẵn mọi phiên đang hoạt động.
  * </p>
  */
 public class AuctionRegistry {
@@ -45,16 +48,47 @@ public class AuctionRegistry {
         this(dao, observers == null ? List.of() : Arrays.asList(observers));
     }
 
-    /** Lấy Auction đã cache hoặc load từ DB (kèm gắn observer). */
+    /**
+     * Lấy Auction đã cache hoặc load từ DB (kèm gắn observer).
+     * <p>
+     * Load + gắn observer chạy trong {@code computeIfAbsent} nên mỗi phiên chỉ có đúng
+     * một instance mang observer. Trước đây hai request đồng thời có thể cùng load;
+     * bản bị loại vẫn mang observer và task hẹn giờ, tới giờ đóng sẽ phát sự kiện và
+     * ghi trạng thái theo dữ liệu cũ của nó.
+     * </p>
+     */
     public Optional<Auction> get(String auctionId) {
         Auction cached = cache.get(auctionId);
         if (cached != null) return Optional.of(cached);
 
-        return dao.findById(auctionId).map(a -> {
-            attachObservers(a);
-            cache.putIfAbsent(auctionId, a);
-            return cache.get(auctionId); //return cho LAMBDA
-        });
+        return Optional.ofNullable(cache.computeIfAbsent(auctionId,
+                id -> dao.findById(id).map(this::adopt).orElse(null)));
+    }
+
+    /**
+     * Nạp mọi phiên còn OPEN/RUNNING trong DB vào cache — gọi một lần khi server khởi động.
+     * <p>
+     * Nhờ vậy mọi phiên đang hoạt động đều có observer ngay từ đầu: lần chuyển trạng thái
+     * kế tiếp được ghi xuống DB kể cả khi chưa ai mở phiên đó. Các phiên đã quá giờ kết
+     * thúc trong lúc server tắt được đóng ngay.
+     * </p>
+     *
+     * @return số phiên được nạp vào cache
+     */
+    public int loadActive() {
+        int loaded = 0;
+        for (AuctionStatus dbStatus : List.of(AuctionStatus.OPEN, AuctionStatus.RUNNING)) {
+            for (Auction a : dao.findByStatus(dbStatus)) {
+                Auction cached = cache.computeIfAbsent(a.getAuctionId(), id -> {
+                    // Chuyển trạng thái xảy ra ngay trong constructor — trước khi có observer —
+                    // (vd OPEN → RUNNING/CANCELED trong lúc server tắt) thì ghi bù xuống DB.
+                    if (a.getStatus() != dbStatus) dao.updateStatus(id, a.getStatus());
+                    return adopt(a);
+                });
+                if (cached == a) loaded++;
+            }
+        }
+        return loaded;
     }
 
     /** Đăng ký một Auction vừa được tạo trong tiến trình hiện tại (vd qua POST /auctions). */
@@ -62,6 +96,31 @@ public class AuctionRegistry {
         if (a == null || a.getAuctionId() == null) return;
         attachObservers(a);
         cache.put(a.getAuctionId(), a);
+    }
+
+    /** Gắn observer mặc định cho phiên vừa load từ DB rồi đóng nó nếu đã quá giờ. */
+    private Auction adopt(Auction a) {
+        attachObservers(a);
+        closeIfExpired(a);
+        return a;
+    }
+
+    /**
+     * Đóng phiên nếu đã quá giờ kết thúc mà vẫn OPEN/RUNNING.
+     * <p>
+     * Xảy ra khi phiên được nạp từ DB sau giờ kết thúc (vd server tắt đúng lúc đó):
+     * constructor của {@link Auction} gọi {@code close()} quá sớm — khi DAO chưa khôi phục
+     * người dẫn đầu — rồi DAO ghi đè lại trạng thái RUNNING từ DB, và vì endTime đã qua
+     * nên không còn task đóng nào được lên lịch. Gọi sau khi đã gắn observer để trạng
+     * thái cuối được ghi xuống DB và broadcast cho client.
+     * </p>
+     */
+    private void closeIfExpired(Auction a) {
+        AuctionStatus s = a.getStatus();
+        boolean active = s == AuctionStatus.OPEN || s == AuctionStatus.RUNNING;
+        if (active && !LocalDateTime.now().isBefore(a.getEndTime())) {
+            a.close();
+        }
     }
 
     private void attachObservers(Auction a) {

@@ -118,7 +118,10 @@ public class AuctionDAOJdbc implements AuctionDAO {
         // "currentPrice <= ?": bid thủ công (BidApi) và auto-bid engine ghi DB song song,
         // ngoài lock của phiên — lượt ghi của bid cũ hơn có thể tới sau và không được
         // đè giá/người dẫn đầu mới hơn (giá hợp lệ chỉ có tăng).
-        String sql = "UPDATE auctions SET currentPrice = ?, currentLeaderId = ?, status = ? "
+        // CASE: status đọc từ RAM lúc bid; nếu phiên đã kết thúc trước khi lượt ghi này
+        // tới DB thì giữ nguyên trạng thái cuối, không kéo ngược về RUNNING.
+        String sql = "UPDATE auctions SET currentPrice = ?, currentLeaderId = ?, "
+                   + "status = CASE WHEN status IN ('FINISHED', 'CANCELED', 'PAID') THEN status ELSE ? END "
                    + "WHERE auctionId = ? AND currentPrice <= ?";
         try (Connection c = pool.getConnection();
              PreparedStatement p = c.prepareStatement(sql)) {
