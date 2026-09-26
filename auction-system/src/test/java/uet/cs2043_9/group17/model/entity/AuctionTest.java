@@ -137,4 +137,29 @@ class AuctionTest {
         assertEquals(2, auction.getBids().size());
         assertEquals(2_000_000, auction.getCurrentPrice(), 0.0001);
     }
+
+    @Test
+    @DisplayName("tryPlaceBid trả về đúng BidTransaction vừa tạo; bị từ chối thì rỗng")
+    void tryPlaceBid_returnsCreatedTransaction() {
+        var placed = auction.tryPlaceBid(bidder1, 1_500_000, false);
+
+        assertTrue(placed.isPresent());
+        assertSame(bidder1, placed.get().getBidder());
+        assertEquals(1_500_000, placed.get().getAmount(), 0.0001);
+        assertSame(placed.get(), auction.getBids().get(0));
+        assertTrue(auction.tryPlaceBid(bidder2, 1_200_000, false).isEmpty());
+    }
+
+    @Test
+    @DisplayName("NaN/Infinity bị từ chối và không làm hỏng phiên")
+    void placeBid_nonFiniteAmount_rejected() {
+        // Lỗi cũ: Infinity được nhận rồi "khoá" phiên; NaN được nhận rồi mọi bid sau
+        // đó — kể cả thấp hơn giá khởi điểm — đều hợp lệ.
+        assertFalse(auction.placeBid(bidder1, Double.POSITIVE_INFINITY));
+        assertFalse(auction.placeBid(bidder1, Double.NaN));
+        assertEquals(1_000_000, auction.getCurrentPrice(), 0.0001);
+
+        assertFalse(auction.placeBid(bidder2, 1));
+        assertTrue(auction.placeBid(bidder2, 1_500_000));
+    }
 }

@@ -6,6 +6,7 @@ import uet.cs2043_9.group17.observer.Subject;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -194,17 +195,42 @@ public class Auction implements Subject {
      *         (sai trạng thái, hết giờ, giá thấp hơn hoặc bằng giá hiện tại)
      */
     public synchronized boolean placeBid(Bidder b, double amt, boolean isAutoBid) {
+        return tryPlaceBid(b, amt, isAutoBid).isPresent();
+    }
+
+    /**
+     * Giống {@link #placeBid(Bidder, double, boolean)} nhưng trả về chính
+     * {@link BidTransaction} vừa được tạo.
+     * <p>
+     * Code cần lưu bid xuống DB (BidApi, AutoBidManager) phải dùng method này thay vì
+     * đọc phần tử cuối của {@link #getBids()} sau khi {@code placeBid} trả về: lúc đó
+     * lock đã được nhả, một bid khác (thủ công hoặc auto-bid) có thể đã chen vào cuối
+     * danh sách → lưu nhầm bid của người khác.
+     * </p>
+     *
+     * @param b         người đặt giá
+     * @param amt       số tiền; phải là số hữu hạn ({@code NaN}/{@code Infinity} bị từ chối)
+     * @param isAutoBid {@code true} nếu lượt này do {@code AutoBidManager} sinh ra
+     * @return bid vừa được ghi nhận, hoặc {@link Optional#empty()} nếu bị từ chối
+     */
+    public synchronized Optional<BidTransaction> tryPlaceBid(Bidder b, double amt, boolean isAutoBid) {
         if (this.status != AuctionStatus.RUNNING) {
             System.out.println("Buoi dau gia chua bat dau hoac da dong !");
-            return false;
+            return Optional.empty();
         }
         if (LocalDateTime.now().isAfter(this.endTime)) {
             close();
-            return false;
+            return Optional.empty();
+        }
+        // NaN/Infinity lọt qua mọi phép so sánh bên dưới: Infinity "khoá" phiên (không ai
+        // vượt được), NaN khiến mọi bid sau đó — kể cả thấp hơn giá khởi điểm — đều hợp lệ.
+        if (!Double.isFinite(amt)) {
+            System.out.println("Gia dat cuoc khong hop le: " + amt);
+            return Optional.empty();
         }
         if (amt <= this.currentPrice) {
             System.out.println("Gia dat cuoc (" + amt + ") phai lon hon gia hien tai ");
-            return false;
+            return Optional.empty();
         }
         this.currentPrice = amt;
         this.currentLeader = b;
@@ -218,7 +244,7 @@ public class Auction implements Subject {
         }
 
         notifyObservers();
-        return true;
+        return Optional.of(newBid);
     }
     /**
      * Đóng phiên đấu giá.

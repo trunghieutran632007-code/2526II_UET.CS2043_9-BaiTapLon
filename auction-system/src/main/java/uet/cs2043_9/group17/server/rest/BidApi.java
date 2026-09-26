@@ -15,7 +15,6 @@ import uet.cs2043_9.group17.server.service.SessionManager;
 import uet.cs2043_9.group17.server.util.Dto;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Endpoint đặt giá: {@code POST /auctions/{id}/bids}.
@@ -90,10 +89,12 @@ public class BidApi {
      * <ol>
      *   <li>Xác thực token qua {@link SessionManager} → 401 nếu sai.</li>
      *   <li>Kiểm tra caller phải là {@link Bidder} → 403 nếu không.</li>
-     *   <li>Validate body: {@code maxBid} và {@code increment} đều phải &gt; 0 → 400 nếu sai.</li>
+     *   <li>Validate body: {@code maxBid} và {@code increment} đều phải là số hữu hạn
+     *       &gt; 0 → 400 nếu sai.</li>
      *   <li>Kiểm tra phiên tồn tại trong {@link AuctionRegistry} → 404 nếu không có.</li>
      *   <li>Dựng {@link AutoBidConfig} mới và lưu qua {@link AutoBidManager#saveConfig}
-     *       (UPSERT: ghi đè nếu Bidder này đã có config cho phiên đó).</li>
+     *       (UPSERT: ghi đè nếu Bidder này đã có config cho phiên đó) — engine tính
+     *       lại ngay, không chờ tới lượt bid kế tiếp.</li>
      *   <li>Trả 200 với DTO của cấu hình vừa lưu.</li>
      * </ol>
      *
@@ -113,17 +114,19 @@ public class BidApi {
             return;
         }
         Dto.AutoBidRequest req = ctx.bodyAs(Dto.AutoBidRequest.class);
-        if (req == null || req.maxBid() <= 0 || req.increment() <= 0) {
+        if (req == null || !Double.isFinite(req.maxBid()) || !Double.isFinite(req.increment())
+                || req.maxBid() <= 0 || req.increment() <= 0) {
             ctx.badRequest("Thiếu hoặc sai maxBid/increment");
             return;
         }
         String auctionId = ctx.pathParam("id");
-        if (registry.get(auctionId).isEmpty()) {
+        var auction = registry.get(auctionId);
+        if (auction.isEmpty()) {
             ctx.notFound("Không tìm thấy phiên " + auctionId);
             return;
         }
         AutoBidConfig cfg = new AutoBidConfig(bidder, req.maxBid(), req.increment());
-        boolean ok = autoBidManager.saveConfig(auctionId, cfg);
+        boolean ok = autoBidManager.saveConfig(auction.get(), cfg);
         if (!ok) {
             ctx.serverError("Không lưu được cấu hình Auto-bid");
             return;
@@ -165,12 +168,12 @@ public class BidApi {
      * </p>
      * <ol>
      *   <li><b>Auth:</b> verify token → 401 nếu sai.</li>
-     *   <li><b>Validate body:</b> {@code amount} &gt; 0 → 400 nếu sai.</li>
+     *   <li><b>Validate body:</b> {@code amount} là số hữu hạn &gt; 0 → 400 nếu sai.</li>
      *   <li><b>Lookup auction:</b> qua {@link AuctionRegistry#get} (cache + load
      *       on-demand) → 404 nếu không có.</li>
      *   <li><b>Lookup bidder:</b> caller phải là {@link Bidder} → 403 nếu là Seller/Admin.</li>
-     *   <li><b>Đặt giá ở entity:</b> {@link Auction#placeBid(Bidder, double)} —
-     *       trả {@code false} nếu phiên đã đóng / giá quá thấp / hết giờ → 422.
+     *   <li><b>Đặt giá ở entity:</b> {@link Auction#tryPlaceBid(Bidder, double, boolean)} —
+     *       rỗng nếu phiên đã đóng / giá quá thấp / hết giờ → 422.
      *       Nếu thành công, Observer (gắn bởi Registry) sẽ <i>tự động</i>
      *       broadcast {@code BID_UPDATE} qua socket.</li>
      *   <li><b>Persist:</b> insert bid mới, mark các bid cũ là outbid, cập nhật
@@ -193,7 +196,7 @@ public class BidApi {
 
         // Validate request - Đọc body JSON
         Dto.PlaceBidRequest req = ctx.bodyAs(Dto.PlaceBidRequest.class);
-        if (req == null || req.amount() <= 0) {
+        if (req == null || !Double.isFinite(req.amount()) || req.amount() <= 0) {
             ctx.badRequest("Thiếu hoặc sai amount");
             return;
         }
@@ -219,18 +222,19 @@ public class BidApi {
         }
 
         //  Gọi placeBid từ entity (Phần Đăng với Hoàng code) (Observer sẽ tự broadcast qua socket)
-        boolean ok = auction.placeBid(bidder, req.amount());// gọi Auction.placeBid
-        if (!ok) {
+        var placed = auction.tryPlaceBid(bidder, req.amount(), false);
+        if (placed.isEmpty()) {
             ctx.error(422, "INVALID_BID", "Bid không hợp lệ (phiên đóng, giá thấp, hoặc hết giờ)");
             return;
         }
 
         //  Persist - Lưu bid xuống DataBase (DB)
-        List<BidTransaction> bids = auction.getBids();
-        BidTransaction newest = bids.get(bids.size() - 1);
+        // Dùng đúng bid vừa tạo: KHÔNG đọc phần tử cuối của auction.getBids() — lúc này lock
+        // của phiên đã nhả, bid khác (hoặc auto-bid engine) có thể đã chen vào sau.
+        BidTransaction newest = placed.get();
         bidDAO.insert(auctionId, newest); //Lưu xuống DB qua DAO
-        bidDAO.markOutbid(auctionId, req.amount());
-        auctionDAO.updatePriceAndLeader(auctionId, auction.getCurrentPrice(), bidder.getId(),
+        bidDAO.markOutbid(auctionId, newest.getAmount());
+        auctionDAO.updatePriceAndLeader(auctionId, newest.getAmount(), bidder.getId(),
                 auction.getStatus()); // Cập nhật giá và người dẫn đầu
         // Anti-sniping có thể đã đẩy endTime — đồng bộ
         auctionDAO.updateEndTime(auctionId, auction.getEndTime());

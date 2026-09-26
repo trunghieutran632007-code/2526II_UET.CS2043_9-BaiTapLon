@@ -115,13 +115,18 @@ public class AuctionDAOJdbc implements AuctionDAO {
     @Override
     public boolean updatePriceAndLeader(String auctionId, double currentPrice,
                                         String currentLeaderId, AuctionStatus status) {
-        String sql = "UPDATE auctions SET currentPrice = ?, currentLeaderId = ?, status = ? WHERE auctionId = ?";
+        // "currentPrice <= ?": bid thủ công (BidApi) và auto-bid engine ghi DB song song,
+        // ngoài lock của phiên — lượt ghi của bid cũ hơn có thể tới sau và không được
+        // đè giá/người dẫn đầu mới hơn (giá hợp lệ chỉ có tăng).
+        String sql = "UPDATE auctions SET currentPrice = ?, currentLeaderId = ?, status = ? "
+                   + "WHERE auctionId = ? AND currentPrice <= ?";
         try (Connection c = pool.getConnection();
              PreparedStatement p = c.prepareStatement(sql)) {
             p.setDouble(1, currentPrice);
             p.setString(2, currentLeaderId);
             p.setString(3, status.name());
             p.setString(4, auctionId);
+            p.setDouble(5, currentPrice);
             return p.executeUpdate() > 0;
         } catch (SQLException e) {
             LOG.log(Level.SEVERE, "updatePriceAndLeader error", e);
@@ -131,10 +136,13 @@ public class AuctionDAOJdbc implements AuctionDAO {
 
     @Override
     public boolean updateEndTime(String auctionId, LocalDateTime newEndTime) {
+        // Anti-sniping chỉ đẩy endTime về sau; lượt ghi tới trễ mang endTime cũ bị bỏ qua.
         try (Connection c = pool.getConnection();
-             PreparedStatement p = c.prepareStatement("UPDATE auctions SET endTime = ? WHERE auctionId = ?")) {
+             PreparedStatement p = c.prepareStatement(
+                     "UPDATE auctions SET endTime = ? WHERE auctionId = ? AND endTime < ?")) {
             p.setTimestamp(1, Timestamp.valueOf(newEndTime));
             p.setString(2, auctionId);
+            p.setTimestamp(3, Timestamp.valueOf(newEndTime));
             return p.executeUpdate() > 0;
         } catch (SQLException e) {
             LOG.log(Level.SEVERE, "updateEndTime error", e);

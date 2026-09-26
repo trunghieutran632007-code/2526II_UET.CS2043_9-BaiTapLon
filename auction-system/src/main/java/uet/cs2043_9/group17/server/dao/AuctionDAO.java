@@ -29,11 +29,18 @@ public interface AuctionDAO {
 
     boolean insert(Auction auction);
 
-    /** Cập nhật giá hiện tại + người dẫn đầu + status. Gọi sau mỗi bid. */
+    /**
+     * Cập nhật giá hiện tại + người dẫn đầu + status. Gọi sau mỗi bid.
+     * Chỉ ghi khi {@code currentPrice} không thấp hơn giá đang lưu — lượt ghi tới trễ
+     * của một bid cũ hơn sẽ bị bỏ qua (trả {@code false}).
+     */
     boolean updatePriceAndLeader(String auctionId, double currentPrice,
                                  String currentLeaderId, AuctionStatus status);
 
-    /** Cập nhật endTime khi anti-sniping gia hạn. */
+    /**
+     * Cập nhật endTime khi anti-sniping gia hạn. Chỉ đẩy endTime về sau — giá trị
+     * không mới hơn giá trị đang lưu sẽ bị bỏ qua (trả {@code false}).
+     */
     boolean updateEndTime(String auctionId, java.time.LocalDateTime newEndTime);
 
     boolean updateStatus(String auctionId, AuctionStatus status);

@@ -10,44 +10,36 @@ import uet.cs2043_9.group17.server.dao.AuctionDAO;
 import uet.cs2043_9.group17.server.dao.AutoBidConfigDAO;
 import uet.cs2043_9.group17.server.dao.BidDAO;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Engine xử lý Auto-bid xuyên các phiên đấu giá.
+ * Engine xử lý Auto-bid (proxy bidding) xuyên các phiên đấu giá.
  * <p>
  * Hoạt động như một {@link Observer} đăng ký vào mọi {@link Auction} được
- * {@code AuctionRegistry} cache. Sau mỗi lần {@link Auction#notifyObservers()},
- * engine sẽ:
- * </p>
- * <ol>
- *   <li>Đọc các {@link AutoBidConfig} đang hoạt động cho phiên đó.</li>
- *   <li>Loại bỏ config của người đang dẫn đầu (họ đang thắng, không cần bid).</li>
- *   <li>Chọn config có {@code maxBid} lớn nhất và {@code maxBid > currentPrice}.</li>
- *   <li>Tính số tiền bid tiếp = {@code currentPrice + increment} (cap bởi {@code maxBid}).</li>
- *   <li>Gọi {@link Auction#placeBid(Bidder, double, boolean)} với cờ
- *       {@code isAutoBid = true}.</li>
- * </ol>
- * <p>
- * Vì {@code placeBid} sẽ tự {@link Auction#notifyObservers()}, mỗi lần engine
- * bid sẽ trigger một vòng quan sát mới — kết quả là 2 (hoặc nhiều) auto-bidder
- * sẽ "đấu" nhau cho đến khi mọi người trừ một (hoặc người dẫn đầu) đã chạm
- * {@code maxBid}.
+ * {@code AuctionRegistry} cache. Mỗi khi phiên thay đổi (bid mới, phiên bắt đầu,
+ * gia hạn...) hoặc có người lưu cấu hình mới, engine tính lại kết quả giữa các
+ * {@link AutoBidConfig} của phiên — xem thuật toán ở {@link #resolve(Auction)}:
+ * người có {@code maxBid} cao nhất thắng (hoà thì ai đăng ký trước thắng) với giá
+ * {@code min(maxBid của họ, maxBid cao nhì + increment của họ)}.
  * </p>
  * <p>
- * <b>Thread safety:</b> Observer callback chạy đồng bộ trong synchronized block
- * của {@code placeBid}, nên reentrant từ cùng thread là OK (Java synchronized
- * is reentrant). Tuy nhiên để tránh đệ quy sâu khi nhiều auto-bidder cạnh tranh,
- * thực thi {@code placeBid} engine-side qua executor riêng — Observer callback
- * chỉ submit task, không tự bid trong cùng frame.
+ * <b>Thread safety:</b> callback Observer chỉ xếp một lượt tính lên executor riêng
+ * (không đặt giá ngay trong frame của {@code placeBid}). Nhiều trigger dồn dập được
+ * gộp thành một lượt nhưng không bao giờ bị bỏ sót — xem {@link #requestEvaluation}.
+ * Việc quyết định + đặt giá chạy trong {@code synchronized (auction)} nên nguyên tử
+ * so với bid thủ công; ghi DB làm sau, ngoài lock.
  * </p>
  */
 public class AutoBidManager implements Observer {
@@ -61,8 +53,11 @@ public class AutoBidManager implements Observer {
     /** Cache config theo auctionId; tránh hit DB mỗi lần Observer callback. */
     private final Map<String, List<AutoBidConfig>> cache = new ConcurrentHashMap<>();
 
-    /** Cờ chống đệ quy: tránh trigger thêm trong khi engine đang đặt giá. */
-    private final Map<String, AtomicBoolean> busy = new ConcurrentHashMap<>();
+    /** Cờ "đã có một lượt tính đang chờ trong hàng đợi" theo từng phiên. */
+    private final Map<String, AtomicBoolean> queued = new ConcurrentHashMap<>();
+
+    /** Số lượt tính đã xếp hàng mà chưa chạy xong — dùng cho {@link #awaitIdle}. */
+    private final AtomicInteger pending = new AtomicInteger();
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "autobid-engine");
@@ -73,10 +68,9 @@ public class AutoBidManager implements Observer {
     /**
      * Khởi tạo engine Auto-bid với các DAO cần thiết.
      * <p>
-     * Engine tự quản lý executor 1 thread riêng để chạy {@link #tryAutoBid}
-     * ngoài frame của Observer callback (xem giải thích về reentrancy trong
-     * JavaDoc class). Caller chỉ cần inject 3 DAO và đăng ký engine làm
-     * Observer qua {@code AuctionRegistry}.
+     * Engine tự quản lý executor 1 thread riêng để chạy {@link #resolve}
+     * ngoài frame của Observer callback. Caller chỉ cần inject 3 DAO và đăng ký
+     * engine làm Observer qua {@code AuctionRegistry}.
      * </p>
      *
      * @param autoBidDAO DAO để load/lưu/xoá cấu hình Auto-bid
@@ -91,12 +85,24 @@ public class AutoBidManager implements Observer {
     }
 
     /**
-     * Đăng ký mới hoặc cập nhật cấu hình Auto-bid. Gọi từ REST endpoint.
-     * Tự xóa cache để vòng quan sát kế tiếp đọc lại từ DB.
+     * Đăng ký mới hoặc cập nhật cấu hình Auto-bid rồi tính lại ngay cho phiên.
+     * Gọi từ REST endpoint.
+     * <p>
+     * Trước đây lưu xong không kích hoạt gì — cấu hình chỉ có tác dụng khi người khác
+     * bid tiếp. Giờ nó có hiệu lực ngay, giống như đặt một proxy bid.
+     * </p>
+     *
+     * @param auction phiên (instance trong registry) mà cấu hình áp dụng
+     * @param config  cấu hình cần lưu (UPSERT theo bidder)
+     * @return {@code true} nếu lưu DB thành công
      */
-    public boolean saveConfig(String auctionId, AutoBidConfig config) {
+    public boolean saveConfig(Auction auction, AutoBidConfig config) {
+        String auctionId = auction.getAuctionId();
         boolean ok = autoBidDAO.upsert(auctionId, config);
-        if (ok) cache.remove(auctionId);
+        if (ok) {
+            cache.remove(auctionId);
+            requestEvaluation(auction);
+        }
         return ok;
     }
 
@@ -114,108 +120,145 @@ public class AutoBidManager implements Observer {
 
     /**
      * Callback của pattern Observer — được {@link Auction#notifyObservers()}
-     * gọi sau mỗi thay đổi trạng thái của phiên (đặt giá mới, gia hạn, đóng,...).
-     * <p>
-     * Logic ở đây <b>không tự đặt giá ngay trong frame của Observer</b> — thay
-     * vào đó nó:
-     * </p>
-     * <ol>
-     *   <li>Bỏ qua nếu phiên không còn ở trạng thái {@link AuctionStatus#RUNNING}.</li>
-     *   <li>Lấy "lock" CAS trên phiên (cờ {@link #busy}) để chống đệ quy: nếu
-     *       một auto-bid trước đó đang xử lý, lần callback này bỏ qua hoàn toàn
-     *       — sẽ có cascade vòng sau khi task trước hoàn tất.</li>
-     *   <li>Submit task chạy {@link #tryAutoBid} lên executor riêng.</li>
-     * </ol>
-     * <p>
-     * Tách thread riêng tránh tình huống synchronized block trong
-     * {@code placeBid} bị giữ quá lâu khi nhiều auto-bidder cạnh tranh.
-     * </p>
+     * gọi sau mỗi thay đổi của phiên (đặt giá mới, bắt đầu, gia hạn, đóng...).
      *
-     * @param a Auction vừa phát sinh thay đổi (do {@link Auction} truyền vào)
+     * @param a Auction vừa phát sinh thay đổi
      */
     @Override
     public void update(Auction a) {
-        if (a == null) return;
-        AuctionStatus s = a.getStatus();
-        if (s != AuctionStatus.RUNNING) return;
+        requestEvaluation(a);
+    }
 
+    /**
+     * Xếp một lượt tính auto-bid cho phiên {@code a} lên executor riêng.
+     * <p>
+     * Nếu phiên đã có một lượt đang chờ thì không xếp thêm (lượt đó sẽ đọc trạng
+     * thái mới nhất). Cờ chờ được hạ ngay <i>trước</i> khi lượt tính bắt đầu, nên
+     * mọi thay đổi xảy ra trong lúc đang tính — kể cả bid do chính engine đặt —
+     * đều xếp thêm một lượt nữa.
+     * </p>
+     * <p>
+     * Đây là chỗ sửa lỗi cũ: trước đây cờ {@code busy} được giữ suốt lúc tính và
+     * callback trong lúc đó bị bỏ luôn, nên sau lượt auto-bid đầu tiên không còn
+     * gì kích hoạt lại → các auto-bidder không bao giờ thực sự đấu nhau (giá chốt
+     * quá thấp, có khi sai người thắng).
+     * </p>
+     *
+     * @param a phiên cần tính lại; bỏ qua nếu không ở trạng thái {@code RUNNING}
+     */
+    public void requestEvaluation(Auction a) {
+        if (a == null || a.getStatus() != AuctionStatus.RUNNING) return;
         String aid = a.getAuctionId();
-        AtomicBoolean lock = busy.computeIfAbsent(aid, k -> new AtomicBoolean(false));
-        if (!lock.compareAndSet(false, true)) {
-            // Đang xử lý vòng auto-bid trước — bỏ qua để không lặp vô hạn
-            //Nếu đang có auto bid xử lý (đang bận-true) --> bỏ qua (return)
-            //Nếu không có auto bid đang xử lý (không bận-false) --> tryAutoBid
-            return;
-        }
+        AtomicBoolean flag = queued.computeIfAbsent(aid, k -> new AtomicBoolean(false));
+        if (!flag.compareAndSet(false, true)) return;
+
+        pending.incrementAndGet();
         try {
             executor.submit(() -> {
+                flag.set(false);
                 try {
-                    tryAutoBid(a);
+                    resolve(a);
                 } catch (Exception e) {
                     LOG.log(Level.WARNING, "AutoBid error on " + aid, e);
                 } finally {
-                    lock.set(false);
+                    pending.decrementAndGet();
                 }
             });
         } catch (Exception e) {
-            lock.set(false);
+            flag.set(false);
+            pending.decrementAndGet();
             LOG.log(Level.WARNING, "Submit auto-bid task failed", e);
         }
     }
 
     /**
-     * Chạy một vòng auto-bid cho phiên đã cho. Có thể trigger cascade nếu có ≥2
-     * auto-bidder cạnh tranh (vì sau khi engine bid, Observer này sẽ được gọi lại).
+     * Một lượt proxy bidding cho phiên {@code a}.
+     * <p>
+     * Thay vì để các auto-bidder "đấu" nhau từng bước {@code increment} (có thể sinh
+     * hàng nghìn bid và lượt ghi DB), engine tính thẳng kết quả cuối cùng:
+     * </p>
+     * <ol>
+     *   <li>Xếp hạng các config còn đặt được ({@code maxBid} &gt; giá hiện tại) theo
+     *       {@link #priorityComparator()}: maxBid giảm dần, hoà thì ai đăng ký trước.</li>
+     *   <li>Người đứng đầu ({@code top}) sẽ dẫn đầu; đối thủ mạnh nhất
+     *       ({@code runnerUp}) đẩy giá lên đúng {@code maxBid} của họ.</li>
+     *   <li>Giá cuối = {@code min(top.maxBid, runnerUp.maxBid + top.increment)}; nếu
+     *       không có runnerUp thì {@code min(top.maxBid, giá hiện tại + top.increment)}.</li>
+     * </ol>
+     * <p>
+     * Mỗi lượt đặt tối đa 2 bid: bid của runnerUp ở mức maxBid (để lịch sử, biểu đồ
+     * và OUTBID_NOTICE phản ánh đúng) rồi bid của top ở giá cuối. Nếu hoà maxBid thì
+     * bỏ bid của runnerUp để người đăng ký trước giữ phiên ở đúng mức đó.
+     * </p>
      */
-    private void tryAutoBid(Auction a) {
+    private void resolve(Auction a) {
         if (a.getStatus() != AuctionStatus.RUNNING) return;
-
-        List<AutoBidConfig> configs = loadConfigs(a.getAuctionId());
+        String aid = a.getAuctionId();
+        List<AutoBidConfig> configs = loadConfigs(aid);   // có thể chạm DB → làm ngoài lock
         if (configs.isEmpty()) return;
 
-        Bidder leader = a.getCurrentLeader();
-        String leaderId = leader != null ? leader.getId() : null;
-        double currentPrice = a.getCurrentPrice();
+        List<BidTransaction> placed = new ArrayList<>();
+        AuctionStatus statusAfter;
+        LocalDateTime endTimeAfter;
+        synchronized (a) {
+            if (a.getStatus() != AuctionStatus.RUNNING) return;
+            double price = a.getCurrentPrice();
+            Bidder leader = a.getCurrentLeader();
+            String leaderId = leader != null ? leader.getId() : null;
 
-        // Tìm config có maxBid cao nhất, không phải của người đang dẫn đầu,
-        // và còn khả năng đặt tiếp (maxBid > currentPrice).
-        AutoBidConfig pick = null;
-        for (AutoBidConfig cfg : configs) {
-            if (cfg.getBidder() == null) continue;
-            if (cfg.getBidder().getId().equals(leaderId)) continue;
-            if (cfg.getMaxBid() <= currentPrice) continue;
-            if (pick == null) {
-                pick = cfg;
-                continue;
+            List<AutoBidConfig> ranked = rank(configs, price);
+            if (ranked.isEmpty()) return;
+            AutoBidConfig top = ranked.get(0);
+            AutoBidConfig runnerUp = ranked.size() > 1 ? ranked.get(1) : null;
+            boolean topLeads = top.getBidder().getId().equals(leaderId);
+            if (topLeads && runnerUp == null) return;   // không còn ai vượt nổi người dẫn đầu
+
+            double contested = runnerUp != null ? runnerUp.getMaxBid() : price;
+            double target = Math.min(top.getMaxBid(), contested + top.getIncrement());
+
+            if (runnerUp != null && runnerUp.getMaxBid() < target) {
+                a.tryPlaceBid(runnerUp.getBidder(), runnerUp.getMaxBid(), true).ifPresent(placed::add);
             }
-            // Ưu tiên maxBid cao hơn; nếu bằng nhau, người đăng ký trước thắng.
-            int cmp = Double.compare(cfg.getMaxBid(), pick.getMaxBid());
-            if (cmp > 0 || (cmp == 0 && cfg.compareTo(pick) < 0)) {
-                pick = cfg;
-            }
+            a.tryPlaceBid(top.getBidder(), target, true).ifPresent(placed::add);
+            statusAfter = a.getStatus();
+            endTimeAfter = a.getEndTime();
         }
-        if (pick == null) return;
+        persist(aid, placed, statusAfter, endTimeAfter);
+    }
 
-        double next = currentPrice + pick.getIncrement();
-        if (next > pick.getMaxBid()) {
-            next = pick.getMaxBid();
+    /**
+     * Các config còn khả năng đặt giá (giá trị hữu hạn, {@code increment} &gt; 0,
+     * {@code maxBid} &gt; giá hiện tại), xếp theo {@link #priorityComparator()};
+     * mỗi bidder chỉ giữ config tốt nhất (bảng không có UNIQUE (auctionId, bidderId)).
+     */
+    private static List<AutoBidConfig> rank(List<AutoBidConfig> configs, double price) {
+        Map<String, AutoBidConfig> bestPerBidder = new LinkedHashMap<>();
+        configs.stream()
+                .filter(c -> c.getBidder() != null
+                        && Double.isFinite(c.getMaxBid()) && Double.isFinite(c.getIncrement())
+                        && c.getIncrement() > 0 && c.getMaxBid() > price)
+                .sorted(priorityComparator())
+                .forEach(c -> bestPerBidder.putIfAbsent(c.getBidder().getId(), c));
+        return new ArrayList<>(bestPerBidder.values());
+    }
+
+    /**
+     * Ghi các bid engine vừa đặt xuống DB theo đúng thứ tự đặt (giống flow ở BidApi).
+     * Giá/leader lấy từ chính bid cuối cùng của lượt này, không đọc lại từ Auction —
+     * lúc này lock đã nhả, giá trong RAM có thể đã thuộc về một bid khác.
+     */
+    private void persist(String aid, List<BidTransaction> placed,
+                         AuctionStatus status, LocalDateTime endTime) {
+        if (placed.isEmpty()) return;
+        for (BidTransaction bt : placed) {
+            bidDAO.insert(aid, bt);
+            bidDAO.markOutbid(aid, bt.getAmount());
+            LOG.log(Level.INFO, "[AutoBid] {0} đã đặt {1} cho phiên {2}",
+                    new Object[]{bt.getBidder().getUsername(), bt.getAmount(), aid});
         }
-        if (next <= currentPrice) return; // increment quá nhỏ — không vượt được giá hiện tại
-
-        boolean ok = a.placeBid(pick.getBidder(), next, true);
-        if (!ok) return;
-
-        // Persist xuống DB sau khi placeBid thành công (giống flow ở BidApi).
-        List<BidTransaction> bids = a.getBids();
-        BidTransaction newest = bids.get(bids.size() - 1);
-        bidDAO.insert(a.getAuctionId(), newest);
-        bidDAO.markOutbid(a.getAuctionId(), a.getCurrentPrice());
-        auctionDAO.updatePriceAndLeader(a.getAuctionId(), a.getCurrentPrice(),
-                pick.getBidder().getId(), a.getStatus());
-        auctionDAO.updateEndTime(a.getAuctionId(), a.getEndTime());
-
-        LOG.log(Level.INFO, "[AutoBid] {0} đã đặt {1} cho phiên {2}",
-                new Object[]{pick.getBidder().getUsername(), next, a.getAuctionId()});
+        BidTransaction last = placed.get(placed.size() - 1);
+        auctionDAO.updatePriceAndLeader(aid, last.getAmount(), last.getBidder().getId(), status);
+        auctionDAO.updateEndTime(aid, endTime);
     }
 
     private List<AutoBidConfig> loadConfigs(String auctionId) {
@@ -228,15 +271,31 @@ public class AutoBidManager implements Observer {
      * Được gọi từ shutdown hook trong {@code ServerMain}. Sau khi gọi,
      * mọi callback Observer mới sẽ vẫn được nhận nhưng task submit sẽ
      * bị {@link java.util.concurrent.RejectedExecutionException} (im lặng do
-     * bắt trong {@link #update}). Không drain task đang chờ — cho phép kết
-     * thúc nhanh.
+     * bắt trong {@link #requestEvaluation}). Không drain task đang chờ — cho phép
+     * kết thúc nhanh.
      * </p>
      */
     public void shutdown() {
         executor.shutdown();
     }
 
-    /** Sắp xếp configs cho tools/test debug. */
+    /**
+     * Chờ tới khi mọi lượt tính đã xếp hàng — kể cả các lượt phát sinh thêm trong
+     * lúc chờ — chạy xong. Chỉ dùng cho test.
+     *
+     * @param timeoutMillis thời gian chờ tối đa
+     * @return {@code true} nếu engine đã rảnh trước khi hết thời gian
+     */
+    boolean awaitIdle(long timeoutMillis) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (pending.get() > 0) {
+            if (System.currentTimeMillis() > deadline) return false;
+            Thread.sleep(5);
+        }
+        return true;
+    }
+
+    /** Thứ tự ưu tiên: maxBid cao hơn trước; hoà thì ai đăng ký trước đứng trước. */
     static Comparator<AutoBidConfig> priorityComparator() {
         return Comparator.<AutoBidConfig>comparingDouble(AutoBidConfig::getMaxBid).reversed()
                 .thenComparing(AutoBidConfig::getRegisteredAt);

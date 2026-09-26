@@ -215,7 +215,7 @@ Bảng đối chiếu theo barem chấm điểm trong [đề bài](auction-syste
 
 | # | Nội dung đánh giá | Tình trạng | Dẫn chứng |
 | :---: | :--- | :---: | :--- |
-| 14 | Auto-Bidding (maxBid, increment, priority queue) | ⚠️ | `server/service/AutoBidManager.java` — có maxBid, increment, `priorityComparator()` (sort theo maxBid + thời gian đăng ký). Chỉ có áp dụng với những bid trước đó được đặt thủ công |
+| 14 | Auto-Bidding (maxBid, increment, priority queue) | ✅ | `server/service/AutoBidManager.java` — proxy bidding: xếp hạng cấu hình theo `priorityComparator()` (maxBid giảm dần, hoà thì ai đăng ký trước); người đứng đầu thắng với giá = min(maxBid của họ, maxBid cao nhì + increment). Kích hoạt khi có bid mới, khi phiên bắt đầu và ngay khi lưu cấu hình. Test: `AutoBidManagerTest` |
 | 15 | Anti-sniping (gia hạn phiên khi bid phút cuối) | ✅ | `Auction.placeBid()` dòng 196: nếu bid trong 30s cuối → `extendTime(30)` |
 | 16 | Bid History Visualization (line chart realtime) | ✅ | `auction-detail.fxml` có `LineChart bidChart`; `AuctionDetailController` add point mỗi khi nhận event socket |
 
